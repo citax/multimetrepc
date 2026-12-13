@@ -28,6 +28,17 @@ public static class ChartKit
         var w = new WpfPlot { Height = height, Focusable = false };
         w.UserInputProcessor.Disable();
         w.Menu = null;
+        // The chart must never swallow the mouse wheel: hand it to the page so the page scrolls over charts too.
+        w.PreviewMouseWheel += (s, e) =>
+        {
+            e.Handled = true;
+            if (System.Windows.Media.VisualTreeHelper.GetParent(w) is System.Windows.UIElement parent)
+                parent.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+                {
+                    RoutedEvent = System.Windows.UIElement.MouseWheelEvent,
+                    Source = w,
+                });
+        };
         // ScottPlot draws into a device-pixel bitmap; tell it the monitor scale so text and lines keep their size
         void Scale()
         {

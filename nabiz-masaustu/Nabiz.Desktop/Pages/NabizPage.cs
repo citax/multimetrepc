@@ -1,4 +1,7 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
 using Nabiz.Desktop.Services;
 
 namespace Nabiz.Desktop.Pages;
@@ -17,6 +20,10 @@ public abstract class NabizPage : Page
 
     protected NabizPage()
     {
+        // WPF-UI's NavigationView measures pages with unbounded height, so the page's own
+        // ScrollViewer grew to its content and never scrolled. Pin the page height to the
+        // hosting frame so the ScrollViewer gets a real viewport.
+        Loaded += (_, _) => BindHeightToHost();
         LiveState.I.NowUpdated += () => { if (IsCurrent) OnNow(); };
         Theme.Changed += () => { if (_loadedAt != DateTime.MinValue) OnThemeChanged(); };
     }
@@ -61,4 +68,12 @@ public abstract class NabizPage : Page
     }
 
     protected virtual void OnThemeChanged() { }
+
+    private void BindHeightToHost()
+    {
+        DependencyObject? p = VisualTreeHelper.GetParent(this);
+        while (p != null && p is not Frame) p = VisualTreeHelper.GetParent(p);
+        if (p is Frame host)
+            SetBinding(HeightProperty, new Binding(nameof(ActualHeight)) { Source = host });
+    }
 }
