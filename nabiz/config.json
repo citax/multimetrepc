@@ -1,0 +1,29 @@
+{
+  "port": 47800,
+  "interval_ac_s": 5,
+  "interval_batt_s": 15,
+  "heavy_every": 2,
+  "flush_s": 15,
+  "raw_days": 7,
+  "minute_days": 90,
+  "event_check_s": 300,
+  "forensic_span_s": 300,
+
+  "cpu_temp_c": 90,
+  "cpu_temp_hold_s": 30,
+  "gpu_temp_c": 85,
+  "gpu_temp_hold_s": 15,
+  "throttle_hold_s": 60,
+  "batt_draw_w": 55,
+  "batt_draw_hold_s": 120,
+  "batt_low_pct": 15,
+  "alert_cooldown_min": 30,
+  "alert_max_per_hour": 4,
+  "toasts": true,
+
+  "forensic_cpu_hot_c": 95,
+  "forensic_cpu_warm_c": 85,
+  "forensic_gpu_hot_c": 87,
+  "nv_active_util_pct": 0.5,
+  "nvml_batt_every": 4
+}

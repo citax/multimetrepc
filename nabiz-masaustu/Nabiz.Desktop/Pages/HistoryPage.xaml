@@ -1,0 +1,46 @@
+<local:NabizPage x:Class="Nabiz.Desktop.Pages.HistoryPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:local="clr-namespace:Nabiz.Desktop.Pages"
+                 Title="Geçmiş">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel x:Name="Body" Margin="36,18,36,32">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Geçmiş" />
+            <Grid Margin="0,16,0,0">
+                <Border Style="{StaticResource SegmentTrack}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Segment}" GroupName="aralik" Tag="1h" Content="1 sa" IsChecked="True" Click="Range_Click" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="aralik" Tag="6h" Content="6 sa" Click="Range_Click" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="aralik" Tag="24h" Content="24 sa" Click="Range_Click" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="aralik" Tag="7d" Content="7 gün" Click="Range_Click" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="Info" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0" Padding="16,16,16,12">
+                <Grid x:Name="ChartHost">
+                    <StackPanel x:Name="Charts" />
+                    <Canvas x:Name="Overlay" IsHitTestVisible="False" ClipToBounds="False">
+                        <Border x:Name="Tip" Visibility="Collapsed" CornerRadius="8" Padding="12,10,12,10" MinWidth="210"
+                                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                                BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.22" Direction="270" />
+                            </Border.Effect>
+                            <StackPanel x:Name="TipBody" />
+                        </Border>
+                    </Canvas>
+                </Grid>
+            </Border>
+
+            <WrapPanel x:Name="MarksLegend" Margin="4,12,0,0" />
+
+            <ui:CardExpander Margin="0,14,0,0" Header="Tablo olarak göster (son 60 nokta)">
+                <ui:CardExpander.Icon><ui:SymbolIcon Symbol="Table24" /></ui:CardExpander.Icon>
+                <ContentControl x:Name="TableHost" Focusable="False" />
+            </ui:CardExpander>
+        </StackPanel>
+    </ScrollViewer>
+</local:NabizPage>

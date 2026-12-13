@@ -1,0 +1,85 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using Nabiz.Desktop.Services;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
+
+namespace Nabiz.Desktop;
+
+/// <summary>
+/// Nabız desktop UI. Command line:
+///   Nabiz.exe                                normal start (single instance)
+///   Nabiz.exe --ekran-goruntusu &lt;klasör&gt;     render every page (light + dark) to PNG and exit (hidden)
+///   Nabiz.exe --api http://127.0.0.1:47801/  use another collector address (tests, hidden)
+/// </summary>
+public partial class App : Application
+{
+    private const string MutexName = @"Local\Nabiz.Desktop.SingleInstance";
+    private const string ActivateName = @"Local\Nabiz.Desktop.Activate";
+    private Mutex? _mutex;
+    private EventWaitHandle? _activate;
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        string? shotDir = Arg(e.Args, "--ekran-goruntusu");
+        var api = Arg(e.Args, "--api");
+        if (api is not null) Api.BaseUrl = api.EndsWith('/') ? api : api + "/";
+
+        if (shotDir is null)
+        {
+            _mutex = new Mutex(true, MutexName, out bool first);
+            if (!first)
+            {
+                // already running: bring that window forward and quit
+                try
+                {
+                    AllowSetForegroundWindow(-1);
+                    using var ev = EventWaitHandle.OpenExisting(ActivateName);
+                    ev.Set();
+                }
+                catch { }
+                Shutdown();
+                return;
+            }
+            _activate = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateName);
+        }
+
+        ApplicationThemeManager.Changed += (_, _) => Theme.RaiseChanged();
+        var w = new MainWindow();
+        MainWindow = w;
+
+        if (shotDir is not null)
+        {
+            ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.None, true);
+            _ = Screenshot.RunAsync(w, shotDir);
+            return;
+        }
+
+        ApplicationThemeManager.ApplySystemTheme(true);
+        w.Loaded += (_, _) => SystemThemeWatcher.Watch(w, WindowBackdropType.Mica, true);
+        ThreadPool.RegisterWaitForSingleObject(_activate!, (_, _) => Dispatcher.BeginInvoke(() => w.BringToFront()), null, -1, false);
+        w.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        LiveState.I.SetActive(false);
+        _activate?.Dispose();
+        if (_mutex is not null)
+        {
+            try { _mutex.ReleaseMutex(); } catch { }
+            _mutex.Dispose();
+        }
+        base.OnExit(e);
+    }
+
+    private static string? Arg(string[] args, string name)
+    {
+        var i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+}
