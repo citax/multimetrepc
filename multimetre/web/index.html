@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimetre</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="15" fill="#1460aa"/><rect x="15" y="7" width="34" height="50" rx="7" fill="#fff"/><rect x="19.5" y="11.5" width="25" height="17" rx="3" fill="#1460aa"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M21.6 20A12.5 12.5 0 0 1 42.4 20" stroke-width="2"/><path d="M32 27L39.6 15.8" stroke-width="3"/></g><circle cx="32" cy="41.5" r="8.5" fill="#1460aa"/><path d="M32 41.5L27.4 36.9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24.5" cy="52.5" r="2.1" fill="#1460aa"/><circle cx="39.5" cy="52.5" r="2.1" fill="#1460aa"/></svg><span>Multimetre</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="simdi" class="on">Şimdi</button>
+    <button role="tab" data-tab="gecmis">Geçmiş</button>
+    <button role="tab" data-tab="kapanmalar">Kapanmalar</button>
+    <button role="tab" data-tab="pil">Pil sağlığı</button>
+    <button role="tab" data-tab="uyarilar">Uyarılar ve olaylar</button>
+  </nav>
+  <div class="state"><span id="kaynak"></span> <span id="guncel" class="muted"></span> <button id="duraklat" class="small">Duraklat 1 saat</button></div>
+</header>
+
+<main>
+<section id="simdi" class="tab on">
+  <div id="rozetler" class="badges"></div>
+  <div class="tiles">
+    <div class="tile" id="t-guc"><div class="lbl">Güç çekişi</div><div class="big" id="v-guc">–</div><div class="sub" id="s-guc"></div></div>
+    <div class="tile" id="t-cput"><div class="lbl">İşlemci sıcaklığı</div><div class="big" id="v-cput">–</div><div class="sub" id="s-cput"></div><canvas class="spark" id="sp-cput"></canvas></div>
+    <div class="tile" id="t-gpu"><div class="lbl">NVIDIA ekran kartı</div><div class="big" id="v-gpu">–</div><div class="sub" id="s-gpu"></div></div>
+    <div class="tile" id="t-cpu"><div class="lbl">İşlemci yükü</div><div class="big" id="v-cpu">–</div><div class="sub" id="s-cpu"></div><div class="cores" id="cores" aria-label="Çekirdek başına yük"></div></div>
+    <div class="tile" id="t-ram"><div class="lbl">Bellek (RAM)</div><div class="big" id="v-ram">–</div><div class="sub" id="s-ram"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card neden">
+      <h2>Neden ısınıyor / pil neden gidiyor?</h2>
+      <ul id="neden"></ul>
+    </div>
+    <div class="card" id="pilmodu" hidden>
+      <h2>Pil modu</h2>
+      <div id="pilmodu-durum" class="kv"></div>
+      <div class="btns">
+        <button data-mod="tasarruf">Tasarruf</button>
+        <button data-mod="guc">Güç</button>
+        <button data-mod="otomatik" class="ghost">Otomatik</button>
+      </div>
+      <div id="pilmodu-sonuc" class="muted small"></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><h2>İşlemciyi en çok kullananlar</h2><table class="t" id="tb-cpu"></table></div>
+    <div class="card"><h2>Ekran kartını kullananlar</h2><table class="t" id="tb-gpu"></table></div>
+    <div class="card"><h2>En çok bellek kullananlar</h2><table class="t" id="tb-mem"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Sistem</h2>
+    <div class="kv cols" id="sistem"></div>
+    <p class="muted small">Fan hızı gösterilmiyor: bu dizüstünde fan devri yalnızca yönetici yetkisi / gömülü denetleyici (EC) erişimiyle okunabiliyor. Fanı Control Center yönetiyor.</p>
+  </div>
+</section>
+
+<section id="gecmis" class="tab">
+  <div class="filters">
+    <div class="seg" id="aralik">
+      <button data-r="1h" class="on">1 saat</button><button data-r="6h">6 saat</button><button data-r="24h">24 saat</button><button data-r="7d">7 gün</button>
+    </div>
+    <span class="muted small" id="h-bilgi"></span>
+  </div>
+  <div class="card chart"><h2>Sıcaklık (°C)</h2><div class="legend" id="lg-sic"></div><div class="cwrap"><canvas id="c-sic"></canvas></div></div>
+  <div class="card chart"><h2>Güç (W)</h2><div class="legend" id="lg-guc"></div><div class="cwrap"><canvas id="c-guc"></canvas></div><p class="muted small">Toplam sistem çekişi yalnızca pildeyken ölçülebiliyor (pilin boşalma hızı). Prizdeyken bu çizgi boş kalır.</p></div>
+  <div class="card chart"><h2>Yük (%)</h2><div class="legend" id="lg-yuk"></div><div class="cwrap"><canvas id="c-yuk"></canvas></div></div>
+  <div class="card chart"><h2>Pil (%)</h2><div class="legend" id="lg-pil"></div><div class="cwrap"><canvas id="c-pil"></canvas></div></div>
+  <div class="legend marks-legend">
+    <span><i class="mk critical"></i>Beklenmeyen kapanma</span>
+    <span><i class="mk serious"></i>Ekran sürücüsü / donanım olayı</span>
+    <span><i class="mk neutral"></i>Uygulama çökmesi</span>
+  </div>
+  <details class="card"><summary>Tablo olarak göster</summary><div class="scroll"><table class="t" id="h-tablo"></table></div></details>
+</section>
+
+<section id="kapanmalar" class="tab">
+  <p class="muted" id="k-bilgi"></p>
+  <div id="k-liste"></div>
+  <div class="grid2">
+    <div class="card"><h2>Windows hata raporları (ekran kartı / çekirdek)</h2><p class="muted small">Windows'un kendi tuttuğu "canlı çekirdek" raporlarının adları. İçerikleri okunmuyor.</p><table class="t" id="k-wer"></table></div>
+    <div class="card"><h2>Sürücü ve donanım olayları (60 gün)</h2><table class="t" id="k-olay"></table></div>
+  </div>
+</section>
+
+<section id="pil" class="tab">
+  <div class="tiles" id="p-tiles"></div>
+  <div class="grid2">
+    <div class="card"><h2>Pilde günlük tüketim</h2><table class="t" id="p-gun"></table></div>
+    <div class="card chart"><h2>Tam pille tahmini süre (saat, günlük)</h2><div class="cwrap short"><canvas id="c-sure"></canvas></div></div>
+  </div>
+  <div class="card"><h2>Pilde en çok harcayan uygulamalar (son 7 gün)</h2>
+    <p class="muted small">"Pay" kaba bir tahmindir: işlemci süresi ve ekran kartı kullanımından hesaplanır, ekran ve diğer donanımın sabit tüketimi dahil değildir.</p>
+    <table class="t" id="p-app"></table></div>
+</section>
+
+<section id="uyarilar" class="tab">
+  <div class="grid2">
+    <div class="card"><h2>Son uyarılar</h2><table class="t" id="u-son"></table></div>
+    <div class="card"><h2>Uyarı eşikleri</h2><div class="kv" id="u-esik"></div><p class="muted small">Eşikler <code id="u-yol"></code> dosyasından değiştirilebilir; sonra Multimetre'yi yeniden başlatın.</p></div>
+  </div>
+  <div class="card"><h2>Olay günlüğü (30 gün)</h2>
+    <div class="seg" id="olay-filtre"><button data-k="" class="on">Tümü</button><button data-k="kapanma">Kapanmalar</button><button data-k="surucu">Sürücü/donanım</button><button data-k="uygulama">Uygulama çökmeleri</button></div>
+    <div class="scroll"><table class="t" id="u-olay"></table></div></div>
+</section>
+</main>
+<footer class="muted small" id="altbilgi"></footer>
+<div id="tip" class="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

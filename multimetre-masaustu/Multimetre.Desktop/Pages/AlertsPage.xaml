@@ -1,0 +1,48 @@
+<local:MultimetrePage x:Class="Multimetre.Desktop.Pages.AlertsPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:Multimetre.Desktop.Pages"
+                 Title="Uyarılar ve olaylar">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel x:Name="Body" Margin="36,18,36,32">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Uyarılar ve olaylar" />
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Son uyarılar" Margin="0,0,0,10" />
+                        <StackPanel x:Name="Recent" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="12,0,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Uyarı eşikleri" Margin="0,0,0,12" />
+                        <ContentControl x:Name="Limits" Focusable="False" />
+                        <TextBlock x:Name="ConfigPath" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Style="{StaticResource CardTitle}" Text="Olay günlüğü (30 gün)" VerticalAlignment="Center" />
+                        <TextBlock x:Name="Count" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Style="{StaticResource SegmentTrack}" Margin="0,12,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="olay" Tag="" Content="Tümü" IsChecked="True" Click="Filter_Click" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="olay" Tag="kapanma" Content="Kapanmalar" Click="Filter_Click" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="olay" Tag="surucu" Content="Sürücü / donanım" Click="Filter_Click" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="olay" Tag="uygulama" Content="Uygulama çökmeleri" Click="Filter_Click" />
+                        </StackPanel>
+                    </Border>
+                    <ContentControl x:Name="Events" Focusable="False" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:MultimetrePage>
