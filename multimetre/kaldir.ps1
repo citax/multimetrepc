@@ -1,4 +1,4 @@
-﻿# Multimetre'yi kaldırır: zamanlanmış görev, kısayol, bildirim kimliği, masaüstü paneli (%LOCALAPPDATA%\Multimetre\app).
+﻿# Multimetre'yi kaldırır: başlangıç kaydı, kısayol, bildirim kimliği, masaüstü paneli (%LOCALAPPDATA%\Multimetre\app).
 # Kayıtlı veriler (%LOCALAPPDATA%\Multimetre) korunur; silmek için: .\kaldir.ps1 -VeriSil
 param([switch]$VeriSil)
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -22,6 +22,15 @@ Get-Process -Name Multimetre -ErrorAction SilentlyContinue |
     ForEach-Object { [void]$_.CloseMainWindow(); if (-not $_.WaitForExit(5000)) { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue } }
 if (Test-Path $appDir) { Remove-Item $appDir -Recurse -Force; Write-Host "Masaüstü paneli silindi: $appDir" }
 
+$cv = "HKCU:\Software\Microsoft\Windows\CurrentVersion"
+if (Get-ItemProperty -Path "$cv\Run" -Name "Multimetre" -ErrorAction SilentlyContinue) {
+    Remove-ItemProperty -Path "$cv\Run" -Name "Multimetre" -Force
+    Write-Host "Başlangıç kaydı silindi."
+}
+# the on/off choice Windows keeps for the entry
+Remove-ItemProperty -Path "$cv\Explorer\StartupApproved\Run" -Name "Multimetre" -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $env:LOCALAPPDATA "Multimetre\baslat.json") -Force -ErrorAction SilentlyContinue
+# older installs: the scheduled task
 schtasks.exe /Query /TN "Multimetre" 2>$null | Out-Null
 if ($LASTEXITCODE -eq 0) { schtasks.exe /Delete /TN "Multimetre" /F | Out-Null; Write-Host "Zamanlanmış görev silindi." }
 

@@ -144,7 +144,7 @@ public partial class MainWindow : FluentWindow
         }
         else
         {
-            StartStatus.Text = ran ? "Başlamadı. Günlük: %LOCALAPPDATA%\\Multimetre\\multimetre.log" : "\"Multimetre\" zamanlanmış görevi bulunamadı (kur.ps1 ile kurun).";
+            StartStatus.Text = ran ? "Başlamadı. Günlük: %LOCALAPPDATA%\\Multimetre\\multimetre.log" : "Kurulum kaydı bulunamadı (kur.ps1 ile kurun).";
         }
         StartButton.IsEnabled = true;
     }

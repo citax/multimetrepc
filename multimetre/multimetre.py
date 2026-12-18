@@ -1,7 +1,7 @@
 """Multimetre - lightweight PC health monitor.
 
     pythonw multimetre.py               start (if already running: open the panel)
-    pythonw multimetre.py --arka-plan   start quietly (scheduled task); exit if running
+    pythonw multimetre.py --arka-plan   start quietly (sign-in entry); exit if running
     python  multimetre.py --ikon        write multimetre.ico into the data folder and exit
 """
 import argparse

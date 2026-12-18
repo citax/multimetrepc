@@ -4,7 +4,7 @@
 #  3. Eski kısayolu (Nabız.lnk), bildirim kimliğini (Nabiz.Monitor) ve eski paneli (%LOCALAPPDATA%\Nabiz\app) siler
 #  4. Kayıtları taşır: %LOCALAPPDATA%\Nabiz\nabiz.db (+ -wal, -shm) -> %LOCALAPPDATA%\Multimetre\multimetre.db,
 #     günlükler ve config.json da taşınır; var olan bir multimetre.db'nin üzerine asla yazmaz
-#  5. Boşalan eski klasörleri siler, sonra yeni kur.ps1'i çalıştırır (panel, "Multimetre" görevi, kısayol, başlatma)
+#  5. Boşalan eski klasörleri siler, sonra yeni kur.ps1'i çalıştırır (panel, başlangıç kaydı, kısayol, başlatma)
 # Yönetici yetkisi gerekmez. Tekrar çalıştırmak güvenlidir: yapılmış adımlar atlanır.
 param(
     [string]$Python = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"

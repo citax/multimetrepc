@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -51,20 +52,30 @@ public static class Api
         }
     }
 
-    /// <summary>Starts the background collector through its scheduled task (no admin needed).</summary>
+    /// <summary>Written by kur.ps1: where pythonw.exe and multimetre.py are ("pythonw", "betik").</summary>
+    private static string LaunchFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Multimetre", "baslat.json");
+
+    /// <summary>Starts the background collector (pythonw multimetre.py --arka-plan), no admin needed.
+    /// The collector is single-instance, so starting it twice is harmless.
+    /// False when the install record is missing or points to files that are gone.</summary>
     public static bool StartCollector()
     {
         try
         {
-            var psi = new ProcessStartInfo("schtasks.exe", "/run /tn Multimetre")
+            var n = JsonNode.Parse(File.ReadAllText(LaunchFile));
+            string? pythonw = n.S("pythonw"), script = n.S("betik");
+            if (!File.Exists(pythonw) || !File.Exists(script)) return false;
+            var psi = new ProcessStartInfo(pythonw!)
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
-                WindowStyle = ProcessWindowStyle.Hidden,
+                WorkingDirectory = Path.GetDirectoryName(script)!,
             };
+            psi.ArgumentList.Add(script!);
+            psi.ArgumentList.Add("--arka-plan");
             using var p = Process.Start(psi);
-            p?.WaitForExit(10000);
-            return p?.ExitCode == 0;
+            return p is not null;
         }
         catch
         {

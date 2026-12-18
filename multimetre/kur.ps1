@@ -1,9 +1,10 @@
 ﻿# Multimetre kurulumu (yönetici yetkisi gerekmez).
 #  - Python paketlerini kullanıcıya kurar (pip --user)
-#  - "Multimetre" zamanlanmış görevini oluşturur (oturum açılınca, yetki yükseltmeden)
-#  - Masaüstü panelini (Multimetre.exe) yoksa derler: ..\multimetre-masaustu\yayinla.ps1
+#  - Masaüstü panelini (Multimetre.exe) yoksa ya da kaynağından eskiyse derler: ..\multimetre-masaustu\yayinla.ps1
 #  - Başlat menüsüne "Multimetre" kısayolunu ekler (masaüstü panelini açar; o yoksa tarayıcıdaki paneli)
 #  - Bildirimlerin "Multimetre" adıyla görünmesi için uygulama kimliğini kaydeder
+#  - Oturum açılınca başlaması için başlangıç kaydı ekler: Ayarlar > Uygulamalar > Başlangıç'ta (ve Görev
+#    Yöneticisi'nde) "Multimetre" olarak görünür, oradan kapatılıp açılabilir
 #  - Multimetre'yi başlatır ve çalıştığını doğrular
 param(
     [string]$Python = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
@@ -40,9 +41,19 @@ New-ItemProperty -Path $aumid -Name IconUri -Value $ico -PropertyType String -Fo
 Write-Host "4/6 Başlat menüsü kısayolu oluşturuluyor..."
 # desktop panel: %LOCALAPPDATA%\Multimetre\app\Multimetre.exe (built by ..\multimetre-masaustu\yayinla.ps1)
 $app = Join-Path $env:LOCALAPPDATA "Multimetre\app\Multimetre.exe"
-$yayinla = Join-Path (Split-Path -Parent $here) "multimetre-masaustu\yayinla.ps1"
-if (-not (Test-Path $app) -and (Test-Path $yayinla) -and (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) {
-    Write-Host "    masaüstü paneli derleniyor (ilk kurulum, ~1 dk)..."
+$panelSrc = Join-Path (Split-Path -Parent $here) "multimetre-masaustu"
+$yayinla = Join-Path $panelSrc "yayinla.ps1"
+# an installed panel older than its sources is rebuilt (an old one does not know --arka-plan)
+$stale = $false
+$dll = Join-Path (Split-Path $app) "Multimetre.dll"
+if ((Test-Path $dll) -and (Test-Path $panelSrc)) {
+    $newest = Get-ChildItem $panelSrc -Recurse -File -Include *.cs, *.xaml, *.csproj |
+        Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $stale = $newest -and ($newest.LastWriteTime -gt (Get-Item $dll).LastWriteTime)
+}
+if ((-not (Test-Path $app) -or $stale) -and (Test-Path $yayinla) -and (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) {
+    Write-Host "    masaüstü paneli derleniyor (~1 dk)..."
     try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $yayinla | Out-Null } catch { Write-Warning "Masaüstü paneli derlenemedi: $_" }
 }
 $lnkDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
@@ -66,55 +77,29 @@ if (Test-Path $app) {
 $s.Description = "Multimetre: bilgisayarın sıcaklık, güç ve kapanma izleyicisi (paneli açar)"
 $s.Save()
 
-Write-Host "5/6 Zamanlanmış görev 'Multimetre' oluşturuluyor..."
-$user = "$env:USERDOMAIN\$env:USERNAME"
-$esc = { param($t) [System.Security.SecurityElement]::Escape($t) }
-$xml = @"
-<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Multimetre: bilgisayar sağlık izleyicisi (arka planda, düşük yük)</Description></RegistrationInfo>
-  <Triggers>
-    <LogonTrigger><Enabled>true</Enabled><UserId>$(& $esc $user)</UserId><Delay>PT20S</Delay></LogonTrigger>
-  </Triggers>
-  <Principals>
-    <Principal id="Author"><UserId>$(& $esc $user)</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>
-  </Principals>
-  <Settings>
-    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <AllowHardTerminate>true</AllowHardTerminate>
-    <StartWhenAvailable>true</StartWhenAvailable>
-    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
-    <AllowStartOnDemand>true</AllowStartOnDemand>
-    <Enabled>true</Enabled>
-    <Hidden>false</Hidden>
-    <RunOnlyIfIdle>false</RunOnlyIfIdle>
-    <WakeToRun>false</WakeToRun>
-    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>7</Priority>
-    <RestartOnFailure><Interval>PT1M</Interval><Count>5</Count></RestartOnFailure>
-  </Settings>
-  <Actions Context="Author">
-    <Exec>
-      <Command>$(& $esc $pythonw)</Command>
-      <Arguments>$(& $esc "`"$script`" --arka-plan")</Arguments>
-      <WorkingDirectory>$(& $esc $here)</WorkingDirectory>
-    </Exec>
-  </Actions>
-</Task>
-"@
-$tmp = Join-Path $env:TEMP "multimetre-task.xml"
-$xml | Out-File -FilePath $tmp -Encoding Unicode
-schtasks.exe /Create /TN "Multimetre" /XML $tmp /F | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Zamanlanmış görev oluşturulamadı" }
-Remove-Item $tmp -Force
+Write-Host "5/6 Başlangıç kaydı oluşturuluyor..."
+# where the collector is: read by the desktop panel (its "Başlat" button and Multimetre.exe --arka-plan)
+$data = Join-Path $env:LOCALAPPDATA "Multimetre"
+New-Item -ItemType Directory -Force -Path $data | Out-Null
+$launch = [ordered]@{ pythonw = $pythonw; betik = $script } | ConvertTo-Json
+[System.IO.File]::WriteAllText((Join-Path $data "baslat.json"), $launch, (New-Object System.Text.UTF8Encoding($false)))
+# sign-in entry in the Run key: Windows lists it under Settings > Apps > Startup and in Task Manager, where it
+# can be switched off (a switched-off entry stays off when kur.ps1 runs again). Through the panel's exe it is
+# listed as "Multimetre"; without the panel pythonw is started directly and the list shows it as "Python".
+if (Test-Path $app) { $startCmd = "`"$app`" --arka-plan" } else { $startCmd = "`"$pythonw`" `"$script`" --arka-plan" }
+New-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "Multimetre" -Value $startCmd -PropertyType String -Force | Out-Null
+# older installs used a scheduled task, which the Startup list does not show
+if (Get-ScheduledTask -TaskName "Multimetre" -ErrorAction SilentlyContinue) {
+    schtasks.exe /Delete /TN "Multimetre" /F | Out-Null
+    Write-Host "    eski 'Multimetre' zamanlanmış görevi silindi"
+}
 
 Write-Host "6/6 Multimetre başlatılıyor..."
 # a running older copy is asked to quit first, so the new code is used
 try { Invoke-RestMethod -Method Post -Uri "${url}api/quit" -Headers @{ "X-Multimetre" = "1" } -TimeoutSec 3 | Out-Null; Start-Sleep 4 } catch {}
-schtasks.exe /Run /TN "Multimetre" | Out-Null
+# started the same way as at sign-in
+if (Test-Path $app) { Start-Process -FilePath $app -ArgumentList "--arka-plan" }
+else { Start-Process -FilePath $pythonw -ArgumentList "`"$script`" --arka-plan" -WorkingDirectory $here }
 $ok = $false
 for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep 1
@@ -125,6 +110,7 @@ if ($ok) {
     Write-Host "Multimetre çalışıyor."
     Write-Host "Başlat menüsünde 'Multimetre' ya da tepsi simgesindeki 'Paneli aç' masaüstü panelini açar."
     Write-Host "Tarayıcıdaki panel de duruyor: $url"
+    Write-Host "Oturum açılınca kendiliğinden başlar; kapatmak için: Ayarlar > Uygulamalar > Başlangıç > Multimetre."
 } else {
     Write-Warning "Multimetre başlamadı. Günlük: $env:LOCALAPPDATA\Multimetre\multimetre.log"
     exit 1

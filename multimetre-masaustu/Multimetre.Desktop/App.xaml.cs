@@ -11,6 +11,8 @@ namespace Multimetre.Desktop;
 ///   Multimetre.exe                                normal start (single instance)
 ///   Multimetre.exe --ekran-goruntusu &lt;klasör&gt;     render every page (light + dark) to PNG and exit (hidden)
 ///   Multimetre.exe --api http://127.0.0.1:47801/  use another collector address (tests, hidden)
+///   Multimetre.exe --arka-plan                    start the background collector and exit, no window
+///                                                 (the sign-in entry: Settings > Apps > Startup lists it as "Multimetre")
 /// </summary>
 public partial class App : Application
 {
@@ -25,6 +27,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Contains("--arka-plan"))
+        {
+            // sign-in entry: only the collector is started, an open panel is left alone
+            Shutdown(Api.StartCollector() ? 0 : 1);
+            return;
+        }
         string? shotDir = Arg(e.Args, "--ekran-goruntusu");
         var api = Arg(e.Args, "--api");
         if (api is not null) Api.BaseUrl = api.EndsWith('/') ? api : api + "/";

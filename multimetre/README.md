@@ -18,7 +18,7 @@ Bilgisayarın sıcaklığını, güç çekişini ve kapanmalarını arka planda 
 - Sistem tepsisindeki simgeye tıklayın ya da sağ tıklayın: *Paneli aç*, *Tarayıcıda aç*, *Duraklat 1 saat*, *Çıkış*.
 - Tarayıcıdaki eski panel de duruyor: <http://127.0.0.1:47800/>
 - Masaüstü paneli yalnızca penceresi açıkken veri çeker; simge durumuna küçültünce durur. Pencereyi kapatmak yalnız paneli kapatır, ölçüm arka planda sürer.
-- Oturum açıldığında kendiliğinden başlar ("Multimetre" zamanlanmış görevi).
+- Oturum açıldığında kendiliğinden başlar. **Ayarlar > Uygulamalar > Başlangıç** listesinde (ve Görev Yöneticisi > Başlangıç uygulamaları'nda) "Multimetre" olarak görünür; oradan kapatıp açabilirsiniz.
 
 ## Kurulum / kaldırma
 
