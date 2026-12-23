@@ -1,0 +1,20 @@
+<local:MultimetrePage x:Class="Multimetre.Desktop.Pages.LeftoversPage"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:Multimetre.Desktop.Pages"
+                 Title="Arkada kalanlar">
+    <ScrollViewer Style="{StaticResource PageScroll}">
+        <StackPanel Margin="36,18,36,32">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Arkada kalanlar" />
+            <TextBlock Style="{StaticResource PageSubtitle}" Margin="0,4,0,0"
+                       Text="Başlatan oturum ya da pencere kapandığı halde çalışmaya devam eden geliştirme sunucuları ve görünmez tarayıcılar." />
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <StackPanel>
+                    <ContentControl x:Name="List" Focusable="False" />
+                    <TextBlock x:Name="Empty" Style="{StaticResource Body}" Text="Unutulmuş sunucu yok." Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+            <TextBlock x:Name="Note" Style="{StaticResource Caption}" Margin="2,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</local:MultimetrePage>

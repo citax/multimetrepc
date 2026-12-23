@@ -78,6 +78,7 @@ public partial class AlertsPage : MultimetrePage
             ("Isıdan yavaşlama", $"{Fmt.F0(c.D("throttle_hold_s"))} sn sürerse"),
             ("Pilde yüksek çekiş", $"> {Fmt.F0(c.D("batt_draw_w"))} W, {Fmt.F0((c.D("batt_draw_hold_s") ?? 0) / 60)} dk boyunca"),
             ("Pil azaldı", $"≤ {Fmt.Pct(c.D("batt_low_pct"))}"),
+            ("Unutulmuş sunucu", $"≥ {Fmt.F1(c.D("leftover_cores"))} çekirdek, {Fmt.F0(c.D("leftover_hot_min"))} dk boyunca"),
             ("Beklenmeyen kapanma", "açılışta, kısa adli özetle"),
             ("Tekrar", $"aynı uyarı en erken {Fmt.F0(c.D("alert_cooldown_min"))} dk sonra; saatte en çok {Fmt.F0(c.D("alert_max_per_hour"))}"),
             ("Bildirimler", c.B("toasts") == true ? "açık" : "kapalı"),

@@ -21,7 +21,7 @@ public static class Screenshot
     private static readonly (Type type, string name)[] Pages =
     {
         (typeof(NowPage), "1-simdi"), (typeof(HistoryPage), "2-gecmis"), (typeof(ShutdownsPage), "3-kapanmalar"),
-        (typeof(BatteryPage), "4-pil"), (typeof(AlertsPage), "5-uyarilar"),
+        (typeof(BatteryPage), "4-pil"), (typeof(AlertsPage), "5-uyarilar"), (typeof(LeftoversPage), "6-arkada-kalanlar"),
     };
 
     public static async Task RunAsync(MainWindow w, string dir)
@@ -48,6 +48,16 @@ public static class Screenshot
             {
                 ApplicationThemeManager.Apply(theme, WindowBackdropType.None, true);
                 await Settle(300);
+                var lw = new LeftoverWindow { WindowBackdropType = WindowBackdropType.None, ShowInTaskbar = false, Left = -30000, Top = -30000 };
+                lw.View.SetResourceReference(Panel.BackgroundProperty, "ApplicationBackgroundBrush");
+                if (await lw.LoadAsync())
+                {
+                    lw.ShowOffScreen();
+                    await Settle(600);
+                    Save(lw.View, lw.View.ActualWidth, lw.View.ActualHeight,
+                         Path.Combine(dir, $"7-uyari-penceresi-{(theme == ApplicationTheme.Dark ? "koyu" : "acik")}.png"), null);
+                }
+                lw.Close();
                 foreach (var (type, name) in Pages)
                 {
                     w.NavigateTo(type);

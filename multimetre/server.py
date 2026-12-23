@@ -119,6 +119,9 @@ class App:
         evs = ST.read_events(self.db, now - days * 86400, now + 1)
         return {"events": evs[::-1][:500]}
 
+    def leftovers(self):
+        return {"ts": time.time(), "items": self.c.leftovers.items, "hot_min": self.cfg.get("leftover_hot_min", 10)}
+
     def status(self):
         try:
             size = sum(os.path.getsize(self.db + x) for x in ("", "-wal") if os.path.exists(self.db + x))
@@ -183,6 +186,8 @@ def make_handler(app, port):
                 return self._send(200, _clean(app.battery()))
             if path == "/api/events":
                 return self._send(200, _clean(app.events(int(q.get("days", ["30"])[0]))))
+            if path == "/api/leftovers":
+                return self._send(200, _clean(app.leftovers()))
             if path == "/api/status":
                 return self._send(200, _clean(app.status()))
             if path == "/api/pil":
@@ -207,6 +212,11 @@ def make_handler(app, port):
             if u.path == "/api/quit" and app.quit:
                 threading.Timer(0.3, app.quit).start()
                 return self._send(200, {"ok": True})
+            if u.path in ("/api/leftovers/close", "/api/leftovers/keep"):
+                act = app.c.leftovers.close if u.path.endswith("close") else app.c.leftovers.keep
+                ok = act(str(body.get("id", "")))
+                log.info("%s %s: %s", u.path, body.get("id"), ok)
+                return self._send(200, {"ok": ok})
             if u.path == "/api/pause":
                 app.c.pause(int(body.get("seconds", 3600)))
                 return self._send(200, {"ok": True, "paused_until": app.c.paused_until})

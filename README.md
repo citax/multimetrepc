@@ -21,6 +21,7 @@ My laptop (Ryzen 9 9955HX3D + RTX 5070 Ti) got hot and loud just playing a video
 - **Shutdown forensics:** when Windows reports an unexpected shutdown (Kernel-Power 41), it shows the last 5 minutes recorded before it (temperatures, watts, top apps, GPU state) and a likely cause. Samples are committed to disk at least every 15 s, so a hard power cut loses at most ~15 s.
 - **Battery health:** capacity, daily drain, estimated runtime and the apps that drained the most on battery.
 - **Alerts:** Windows notifications for overheating, thermal throttling, high draw on battery, low battery and unexpected shutdowns. They are rate-limited, so they don't spam.
+- **Forgotten dev servers:** finds Vite / Next.js / `http.server` processes and headless browsers whose terminal or Claude Code session is long gone. If one keeps the CPU busy for 10 minutes, a small window offers *Close* or *Keep*; nothing is closed without your click.
 - **Battery mode (`pil/`):** unplug and it switches on by itself: CPU turbo off, panel at 60 Hz, Windows power mode "best efficiency". Plug in and everything goes back. A one-click *"I need power"* mode is there for heavy work. Every setting is backed up first and can be undone with one command.
 
 ![History with tooltip](docs/gecmis.png)

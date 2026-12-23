@@ -73,6 +73,20 @@ def app_exe():
     return os.path.join(S.local_appdata_dir(), "app", "Multimetre.exe")
 
 
+def open_leftover_window(url):
+    """The small "forgotten server" window of the desktop panel; False if the panel is not installed."""
+    exe = app_exe()
+    if not os.path.isfile(exe):
+        return False
+    try:
+        import subprocess
+        subprocess.Popen([exe, "--artik", "--api", url], cwd=os.path.dirname(exe), close_fds=True)
+        return True
+    except OSError as e:
+        logging.getLogger("multimetre").warning("leftover window failed: %s", e)
+        return False
+
+
 def open_panel(url):
     """Open the desktop panel; the browser dashboard only if the app is not installed.
     The app is single-instance: a second launch just brings its window forward."""
@@ -161,6 +175,8 @@ def main():
     store = ST.Store(db_path, flush_s=cfg.get("flush_s", 15))
     notifier = NT.Notifier(url, ico, enabled=cfg.get("toasts", True) and not a.no_toast)
     col = C.Collector(cfg, store, db_path, notifier)
+    if not a.no_toast:
+        col.on_leftover = lambda: open_leftover_window(url)
     app = SV.App(cfg, col, db_path, VERSION)
     try:
         httpd = SV.serve(app, port)

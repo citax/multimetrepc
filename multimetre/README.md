@@ -10,6 +10,7 @@ Bilgisayarın sıcaklığını, güç çekişini ve kapanmalarını arka planda 
 - **Kapanmalar**: bilgisayar kendi kendine kapandığında, kapanmadan önceki son 5 dakikayı ve olası nedeni gösterir.
 - **Pil sağlığı**: kapasite, günlük pil tüketimi, pilde en çok harcayan uygulamalar.
 - **Uyarılar**: aşırı ısınma, ısıdan yavaşlama, pilde yüksek çekiş, düşük pil ve beklenmeyen kapanmada Windows bildirimi gösterir (aynı uyarı en erken 30 dakikada bir).
+- **Arkada kalanlar**: kapanmış bir oturumdan kalıp boşuna çalışan geliştirme sunucularını (Vite, Next.js, `http.server`, görünmez tarayıcı) bulur. Biri 10 dakika boyunca işlemciyi yorarsa sağ altta küçük bir pencere açılır: *Kapat* ya da *Kalsın*. Siz tıklamadan hiçbir şey kapatılmaz; tam ekran oyun ya da film sırasında pencere bekler.
 - Kendi yükü çok düşüktür (ölçülen: işlemcinin ortalama %0,003-0,01'i, ~75 MB bellek). Fan hızı bu dizüstünde yönetici yetkisi olmadan okunamadığı için gösterilmez.
 
 ## Nasıl açılır

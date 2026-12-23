@@ -17,11 +17,11 @@ class Notifier:
         self.history = []
         self.lock = threading.Lock()
 
-    def send(self, key, title, msg):
+    def send(self, key, title, msg, toast=True):
         with self.lock:
             self.history.append({"ts": time.time(), "key": key, "title": title, "msg": msg})
             self.history = self.history[-50:]
-        if not self.enabled:
+        if not self.enabled or not toast:
             return
         try:
             from winotify import Notification

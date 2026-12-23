@@ -21,6 +21,11 @@
   "alert_max_per_hour": 4,
   "toasts": true,
 
+  "leftover_cores": 0.5,
+  "leftover_hot_min": 10,
+  "leftover_repeat_min": 60,
+  "leftover_window": true,
+
   "forensic_cpu_hot_c": 95,
   "forensic_cpu_warm_c": 85,
   "forensic_gpu_hot_c": 87,

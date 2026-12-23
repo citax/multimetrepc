@@ -19,6 +19,7 @@ import psutil
 
 import analysis as A
 import events as EV
+import leftovers as LO
 import sources as S
 import storage as ST
 
@@ -44,6 +45,8 @@ class Collector(threading.Thread):
         self.alerts = A.AlertEngine(cfg)
         self.agg = A.MinuteAggregator()
         self.recent_alerts = []
+        self.leftovers = LO.Tracker(cfg)
+        self.on_leftover = None  # set by multimetre.py: opens the warning window, False if it could not
         self.me = psutil.Process()
         self.started = time.time()
         self.cpu0 = sum(self.me.cpu_times()[:2])
@@ -134,6 +137,10 @@ class Collector(threading.Thread):
                 self._alerts(s, now)
             except Exception as e:
                 self._err("sample", e)
+            try:
+                self._leftover_alert(now)
+            except Exception as e:
+                self._err("leftovers", e)
             if now - last_events >= self.cfg.get("event_check_s", 300):
                 last_events = now
                 try:
@@ -294,6 +301,10 @@ class Collector(threading.Thread):
         # sample after start is fine because init took a baseline snapshot
         heavy_s = self.cfg.get("heavy_every", 2) * max(self.cfg.get("interval_ac_s", 5), self.cfg.get("interval_batt_s", 15))
         gap = el is None or el > heavy_s * GAP_FACTOR + 5
+        try:
+            self.leftovers.update(snap, now, gap)
+        except Exception as e:
+            self._err("leftovers", e)
         groups = {}
         mypid = self.me.pid
         for pid, (name, ctime, cpu, ws) in snap.items():
@@ -415,6 +426,18 @@ class Collector(threading.Thread):
             self.recent_alerts = self.recent_alerts[-30:]
             if self.notifier:
                 self.notifier.send(key, title, msg)
+
+    def _leftover_alert(self, now):
+        due = self.leftovers.due(now)
+        if not due or S.user_is_fullscreen():  # a game or a film: ask again at the next sample
+            return
+        self.leftovers.warned(due, now)
+        title = "Arkada unutulmuş sunucu işlemciyi yoruyor"
+        msg = "\n".join(LO.text(i) for i in due[:3])
+        self.recent_alerts = (self.recent_alerts + [{"ts": now, "key": "leftover", "title": title, "msg": msg}])[-30:]
+        shown = bool(self.cfg.get("leftover_window", True) and self.on_leftover and self.on_leftover())
+        if self.notifier:  # the window already says it: then only keep it in the alert history
+            self.notifier.send("leftover", title, msg, toast=not shown)
 
     # ------------------------------------------------------------------ status
     def overhead(self):

@@ -13,11 +13,13 @@ namespace Multimetre.Desktop;
 ///   Multimetre.exe --api http://127.0.0.1:47801/  use another collector address (tests, hidden)
 ///   Multimetre.exe --arka-plan                    start the background collector and exit, no window
 ///                                                 (the sign-in entry: Settings > Apps > Startup lists it as "Multimetre")
+///   Multimetre.exe --artik                        only the "forgotten server" warning (opened by the collector)
 /// </summary>
 public partial class App : Application
 {
     private const string MutexName = @"Local\Multimetre.Desktop.SingleInstance";
     private const string ActivateName = @"Local\Multimetre.Desktop.Activate";
+    private const string LeftoverMutexName = @"Local\Multimetre.Desktop.Leftover";
     private Mutex? _mutex;
     private EventWaitHandle? _activate;
 
@@ -36,6 +38,12 @@ public partial class App : Application
         string? shotDir = Arg(e.Args, "--ekran-goruntusu");
         var api = Arg(e.Args, "--api");
         if (api is not null) Api.BaseUrl = api.EndsWith('/') ? api : api + "/";
+
+        if (e.Args.Contains("--artik"))
+        {
+            _ = ShowLeftoversAsync();
+            return;
+        }
 
         if (shotDir is null)
         {
@@ -71,6 +79,26 @@ public partial class App : Application
         w.Loaded += (_, _) => SystemThemeWatcher.Watch(w, WindowBackdropType.Mica, true);
         ThreadPool.RegisterWaitForSingleObject(_activate!, (_, _) => Dispatcher.BeginInvoke(() => w.BringToFront()), null, -1, false);
         w.Show();
+    }
+
+    private async Task ShowLeftoversAsync()
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _mutex = new Mutex(true, LeftoverMutexName, out bool first);
+        if (!first)
+        {
+            // already on screen: it refreshes itself
+            _mutex.Dispose();
+            _mutex = null;
+            Shutdown();
+            return;
+        }
+        ApplicationThemeManager.ApplySystemTheme(true);
+        var w = new LeftoverWindow();
+        MainWindow = w;
+        if (!await w.LoadAsync()) { Shutdown(); return; }
+        w.Closed += (_, _) => Shutdown();
+        w.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -39,6 +39,9 @@
                 <ui:NavigationViewItem Content="Uyarılar ve olaylar" TargetPageType="{x:Type pages:AlertsPage}">
                     <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Alert24" /></ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+                <ui:NavigationViewItem Content="Arkada kalanlar" TargetPageType="{x:Type pages:LeftoversPage}">
+                    <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Broom24" /></ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
 
             <ui:NavigationView.PaneFooter>

@@ -686,6 +686,17 @@ def _file_description(path):
         return None
 
 
+def user_is_fullscreen():
+    """True while a game, a film or a presentation fills the screen (Windows holds its own notifications then too)."""
+    st = ctypes.c_int(0)
+    try:
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(st)) != 0:
+            return False
+    except Exception:
+        return False
+    return st.value in (2, 3, 4)  # QUNS_BUSY, QUNS_RUNNING_D3D_FULL_SCREEN, QUNS_PRESENTATION_MODE
+
+
 def uptime_s():
     return ctypes.windll.kernel32.GetTickCount64() / 1000.0
 
