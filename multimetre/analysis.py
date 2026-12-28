@@ -137,11 +137,12 @@ def heat_reason(s, recent=None, cfg=None):
              % (load, _ghz(mhz / 1000.0), watts)]
     j = clock_jump(recent)
     if j:
-        lines.append("Hız %s'de %s GHz'ten %s GHz'e çıktı." % (time.strftime("%H:%M", time.localtime(j[0])), _ghz(j[1]), _ghz(j[2])))
-    if s.get("cc_mode") == "Turbo":
-        since = s.get("cc_since")
-        lines.append("Kontrol Merkezi Turbo modunda%s: daha sessiz bir moda geçmek serinletir." % (
-            " (son değişiklik %s)" % time.strftime("%d.%m %H:%M", time.localtime(since)) if since else ""))
+        was_on = any(x.get("energy_saver") == 1 for x in recent if x["ts"] < j[0])
+        lines.append("Hız %s'de %s GHz'ten %s GHz'e çıktı%s." % (
+            time.strftime("%H:%M", time.localtime(j[0])), _ghz(j[1]), _ghz(j[2]),
+            ": Windows enerji tasarrufu kapandı" if was_on and s.get("energy_saver") == 0 else ""))
+    if s.get("energy_saver") == 0:
+        lines.append("Serinletmek için pil modunda Tasarruf'u seçin: Windows enerji tasarrufunu açar, işlemci yavaşlar.")
     return lines
 
 
@@ -160,6 +161,8 @@ def explain(s, culprits, cfg=None, recent=None):
     if s.get("gpu_w") is not None and s.get("nv_dstate") == 0 and (s.get("gpu_util") or 0) < 10:
         lines.append("NVIDIA kartı boşta ama açık: tek başına ~%.0f W harcıyor%s." % (
             s["gpu_w"], " (ekran ona bağlı olduğu için uyuyamıyor)" if s.get("dgpu_display") else ""))
+    if s.get("energy_saver") == 1 and not on_batt:
+        lines.append("Windows enerji tasarrufu açık: işlemci fişteyken de düşük hızda çalışıyor. Hız gerekirse \"Güç lazım\"ı seçin.")
     if on_batt and (s.get("hz") or 0) > 60:
         lines.append("Ekran %d Hz: pilde 60 Hz'e düşürmek ekran kartının ve panelin yükünü azaltır." % s["hz"])
     if on_batt and s.get("overlay") == "performans":

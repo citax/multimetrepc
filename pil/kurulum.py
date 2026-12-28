@@ -236,6 +236,9 @@ def geri_al():
     if panel and b.get("panel_mod"):
         ok, msg = s.panel_hz_ayarla(panel["ad"], b["panel_mod"]["hz"])
         rapor.append(f"panel {b['panel_mod']['hz']} Hz: {msg}")
+    if d.get("onceki_enerji_tasarrufu") is not None:
+        ok = s.enerji_tasarrufu_yaz(d["onceki_enerji_tasarrufu"])
+        rapor.append(f"enerji tasarrufu: {'tamam' if ok else 'YAPILAMADI'}")
     # 4) Görev, kısayollar, durum dosyası
     gorev_sil()
     kisayol_sil()

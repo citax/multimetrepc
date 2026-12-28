@@ -126,7 +126,7 @@ class Collector(threading.Thread):
                 with self.lock:
                     self.latest = s
                     self.recent.append({k: s.get(k) for k in ("ts", "cpu_temp", "gpu_temp", "draw_w", "cpu_pct", "gpu_w",
-                                                                      "cpu_pkg_w", "mem_pct", "cpu_mhz")})
+                                                                      "cpu_pkg_w", "mem_pct", "cpu_mhz", "energy_saver")})
                 if not self._first_done:
                     self._first_done = True
                     if self.store.get_meta("first_sample_ts") is None:
@@ -226,8 +226,6 @@ class Collector(threading.Thread):
             self.slow_t = now
             self.slow.update(S.display_info())
             self.slow.update(S.power_plan())
-            cc = S.control_center_mode()
-            self.slow["cc_mode"], self.slow["cc_since"] = cc.get("cc_mode"), cc.get("cc_since")
             try:
                 du = psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\")
                 self.slow["disk_used_pct"] = du.percent
@@ -240,7 +238,7 @@ class Collector(threading.Thread):
         s["dgpu_display"] = 1 if self.slow.get("dgpu_drives_display") else 0
         s["overlay"] = self.slow.get("overlay_dc") if s["on_ac"] == 0 else self.slow.get("overlay_ac")
         s["plan"] = self.slow.get("plan")
-        s["cc_mode"], s["cc_since"] = self.slow.get("cc_mode"), self.slow.get("cc_since")
+        s["energy_saver"] = S.energy_saver()
         s["base_mhz"] = self.base_mhz
         try:
             s["voltage_mv"] = self.batt.voltage_mv() if self.batt else None

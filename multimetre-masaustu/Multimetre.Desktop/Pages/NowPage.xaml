@@ -60,7 +60,7 @@
                             <ui:SymbolIcon Symbol="BatterySaver24" FontSize="18" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                             <TextBlock Style="{StaticResource CardTitle}" Margin="8,0,0,0" Text="Pil modu" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" Text="Pildeyken güç planını, ekran yenileme hızını ve ekran kartını birlikte ayarlar." />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" Text="Windows enerji tasarrufunu açar ya da kapatır (fişte de). Pildeyken güç planını, ekran yenileme hızını ve ekran kartını da ayarlar." />
                         <Border Style="{StaticResource SegmentTrack}">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="ModTasarruf" Style="{StaticResource Segment}" GroupName="pilmod" Tag="tasarruf" Content="Tasarruf" Click="Mod_Click" />

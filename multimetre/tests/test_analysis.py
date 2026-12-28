@@ -57,16 +57,25 @@ class HeatReason(unittest.TestCase):
 
     def test_low_load_at_turbo_is_named_before_the_apps(self):
         c = [{"text": "Edge: ..."}]
-        r = A.explain(dict(self.HOT, cc_mode="Turbo"), c, CFG, self.recent(*[2000] * 10 + [4600] * 10))
+        rec = [dict(x, energy_saver=1 if i < 10 else 0) for i, x in enumerate(self.recent(*[2000] * 10 + [4600] * 10))]
+        r = A.explain(dict(self.HOT, energy_saver=0), c, CFG, rec)
         self.assertIn("yük yalnızca %19", r[0])
         self.assertIn("4,6 GHz", r[0])
         self.assertIn("2,0 GHz'ten 4,6 GHz'e", r[1])
-        self.assertIn("Turbo modunda", r[2])
+        self.assertIn("enerji tasarrufu kapandı", r[1])
+        self.assertIn("Tasarruf'u seçin", r[2])
         self.assertEqual(r[3], "Edge: ...")
 
     def test_quiet_when_cool_or_at_base_clock(self):
         self.assertEqual(A.heat_reason(dict(self.HOT, cpu_temp=70), None, CFG), [])
         self.assertEqual(A.heat_reason(dict(self.HOT, cpu_mhz=2000), None, CFG), [])
+
+    def test_energy_saver_on_ac_is_a_hint_after_the_apps(self):
+        s = {"on_ac": 1, "cpu_temp": 70, "cpu_mhz": 2000, "cpu_pct": 10, "energy_saver": 1}
+        r = A.explain(s, [{"text": "Edge: ..."}], CFG)
+        self.assertEqual(r[0], "Edge: ...")
+        self.assertIn("enerji tasarrufu açık", r[1])
+        self.assertEqual(len(A.explain(dict(s, energy_saver=0), [{"text": "Edge: ..."}], CFG)), 1)
 
     def test_high_load_is_called_load(self):
         self.assertIn("yoğun", A.heat_reason(dict(self.HOT, cpu_pct=80), None, CFG)[0])

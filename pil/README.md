@@ -1,6 +1,6 @@
 # Pil modu
 
-Fişten çekiliyken dizüstü bilgisayar daha uzun gitsin, ama takılıyken hiçbir şey değişmesin.
+Fişten çekiliyken dizüstü bilgisayar daha uzun gitsin. Takılıyken yalnızca sizin seçtiğiniz mod etkiler.
 Yönetici izni gerekmez, sürekli çalışan bir program yoktur.
 
 ## Ne yapar
@@ -45,13 +45,28 @@ Yönetici izni gerekmez, sürekli çalışan bir program yoktur.
 | Pildeki güç modu | En iyi güç verimliliği | Sürücülere "verimlilik" sinyali gider |
 | Panel | 60 Hz | Ekran kartının ve panelin işi azalır |
 
+## Windows enerji tasarrufu
+
+İşlemci hızını asıl belirleyen, Windows'un *Enerji tasarrufu* anahtarıdır; fişteyken de çalışır.
+Ölçülen (28.12.2026, fişte, benzer yük): açık 2,0 GHz / ~40 W, kapalı 4,4 GHz / ~62 W. Modlar onu da çevirir:
+
+| Mod | Pilde | Fişte |
+|---|---|---|
+| Tasarruf | açık | açık |
+| Güç lazım | kapalı | kapalı |
+| Otomatik | açık | kapalı |
+
+Elle değiştirirseniz bir sonraki güç olayına (fiş, uyku dönüşü, oturum açma) kadar öyle kalır.
+Windows'un bunun için belgeli bir arayüzü yoktur; Ayarlar'ın kullandığı yol kullanılır (`sistem.py`).
+Bir Windows güncellemesi bunu bozarsa `durum` uyarı gösterir. Açıkken Windows dahili ekranı da biraz karartır.
+
 ## İki mod
 
-- **Tasarruf** (varsayılan, `otomatik` ile aynı davranır): yukarıdaki tablo.
+- **Tasarruf** (pilde `otomatik` ile aynı; fişte enerji tasarrufunu da açık tutar): yukarıdaki tablo.
 - **Güç lazım** (pilde derleme ya da ağır bir program için): boost "verimli agresif",
   EPP 40, uyku 15 dk, pildeki güç modu "Dengeli", grafik ayarı "güç tasarrufunu
   iyileştir". Panel bu modda 120 Hz sunmadığı için (60/240/300) 60 Hz'de kalır.
-  **Kendiliğinden kapanır:** fişe takıp yeniden çektiğinizde tasarruf moduna döner,
+  **Kendiliğinden kapanır:** fişe takıp yeniden çektiğinizde otomatik moda döner,
   açık unutulmaz.
 
 Kısayollar küçük bir bilgi kutusu gösterir (2,5 sn sonra kendiliğinden kapanır).
@@ -66,7 +81,7 @@ python pilmodu.py kaldir                     # = python geri_al.py
 ```
 
 `durum` çıktısı:
-`{"mod", "kaynak": "pil"|"fis", "plan", "hz", "overlay_dc", "overlay_ac", "dgpu_direkt", "uyarilar": [...]}`
+`{"mod", "kaynak": "pil"|"fis", "plan", "hz", "overlay_dc", "overlay_ac", "enerji_tasarrufu", "dgpu_direkt", "uyarilar": [...]}`
 
 Kayıt dosyası: `%LOCALAPPDATA%\PilModu\pilmodu.log`; mod bilgisi: `durum.json`.
 

@@ -7,6 +7,7 @@
 """
 import ctypes
 import subprocess
+import time
 import uuid
 import winreg
 from ctypes import wintypes
@@ -131,6 +132,38 @@ def overlay_ac_yaz(guid):
     if r != 0 and not pilde_mi():
         r = powrprof.PowerSetActiveOverlayScheme(ctypes.byref(GUID.of(guid)))
     return overlay_oku()[0] == guid
+
+
+# --- Enerji tasarrufu ---------------------------------------------------------------
+# Windows 11 24H2'nin "Enerji tasarrufu" anahtarı. Fişteyken de çalışır ve işlemciyi ~2 GHz'e indirir. Belgeli bir
+# API'si yok (plandaki şarj eşiği fişteyken etkisiz). Ayarlar uygulaması bu WNF durumunu yayımlar, Windows'un güç
+# hizmeti de değeri kayıt defterine yazar: 1 = açık, 2 = kapalı. Yönetici gerekmez. 28.12.2026'da ölçüldü.
+WNF_ENERJI_TASARRUFU = 0x41C6013DA3BC3075
+ntdll = ctypes.WinDLL("ntdll.dll")
+
+
+def enerji_tasarrufu_oku():
+    """True açık, False kapalı, None bu Windows'ta yok."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Power") as k:
+            return {1: True, 2: False}.get(winreg.QueryValueEx(k, "EnergySaverState")[0])
+    except OSError:
+        return None
+
+
+def enerji_tasarrufu_yaz(acik):
+    """Anahtarı çevirir; Windows'un uyguladığı görülürse True."""
+    if enerji_tasarrufu_oku() == acik:
+        return True
+    ad = ctypes.c_uint64(WNF_ENERJI_TASARRUFU)
+    deger = wintypes.DWORD(1 if acik else 2)
+    if ntdll.NtUpdateWnfStateData(ctypes.byref(ad), ctypes.byref(deger), 4, None, None, 0, 0) != 0:
+        return False
+    for _ in range(20):
+        if enerji_tasarrufu_oku() == acik:
+            return True
+        time.sleep(0.05)
+    return False
 
 
 # --- Güç kaynağı ------------------------------------------------------------------

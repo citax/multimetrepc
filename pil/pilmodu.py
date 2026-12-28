@@ -98,6 +98,13 @@ def etkin_mod(d):
     return "guc" if d.get("mod") == "guc" else "tasarruf"
 
 
+def hedef_enerji_tasarrufu(mod, pilde):
+    """Seçilen mod fişte de geçerlidir; otomatik yalnızca pilde açar."""
+    if mod == "guc":
+        return False
+    return True if mod == "tasarruf" else pilde
+
+
 def hedef_pil_hz(profil, liste):
     if profil == "guc":
         uygun = [h for h in liste if h <= 144]
@@ -126,13 +133,13 @@ def uygula(d, neden):
     kaynak = "pil" if pilde else "fis"
     onceki_kaynak = d.get("son_kaynak")
 
-    # Güç modu: fişe takıldıktan sonra pile geçilince tasarrufa dön
+    # Güç modu: fişe takıldıktan sonra pile geçilince otomatiğe dön (tasarruf olsaydı fişte de yavaş kalırdı)
     if kaynak == "fis" and onceki_kaynak == "pil" and d.get("mod") == "guc":
         d["guc_sonrasi_fis"] = True
     if kaynak == "pil" and d.get("mod") == "guc" and d.get("guc_sonrasi_fis"):
-        d["mod"] = "tasarruf"
+        d["mod"] = "otomatik"
         d.pop("guc_sonrasi_fis", None)
-        gunluk("güç modu: fiş sonrası pile geçildi, tasarrufa dönüldü")
+        gunluk("güç modu: fiş sonrası pile geçildi, otomatiğe dönüldü")
 
     profil = etkin_mod(d)
 
@@ -156,7 +163,18 @@ def uygula(d, neden):
         uyari_ekle(d, "Pildeki güç modu ayarlanamadı: Ayarlar > Sistem > Güç ve pil > Güç modu > Pilde")
     d["beklenen_overlay_dc"] = hedef_ov
 
-    # 3) Dahili panel yenileme hızı
+    # 3) Windows enerji tasarrufu (işlemci hızını asıl belirleyen, fişte de)
+    et = s.enerji_tasarrufu_oku()
+    if et is not None:
+        d.setdefault("onceki_enerji_tasarrufu", et)  # geri_al için
+        hedef_et = hedef_enerji_tasarrufu(d.get("mod"), pilde)
+        if et != hedef_et:
+            ok = s.enerji_tasarrufu_yaz(hedef_et)
+            gunluk(f"enerji tasarrufu {'açıldı' if hedef_et else 'kapatıldı'}: {'tamam' if ok else 'OLMADI'}")
+            if not ok:
+                uyari_ekle(d, "Windows enerji tasarrufu değiştirilemedi: Ayarlar > Sistem > Güç ve pil > Enerji tasarrufu")
+
+    # 4) Dahili panel yenileme hızı
     panel = s.dahili_panel()
     if panel:
         hz = s.panel_hz(panel["ad"])
@@ -214,6 +232,7 @@ def durum_json(d=None):
         "hz": int(hz) if hz else 0,
         "overlay_dc": dc_ov,
         "overlay_ac": ac_ov,
+        "enerji_tasarrufu": s.enerji_tasarrufu_oku(),
         "dgpu_direkt": bool(panel and "NVIDIA" in panel.get("adaptor", "").upper()),
         "uyarilar": uyarilar,
     }
@@ -243,7 +262,8 @@ def komut_mod(mod, bildir=False):
     yazdir(j)
     if bildir:
         adlar = {"guc": "Güç lazım", "tasarruf": "Tasarruf", "otomatik": "Otomatik"}
-        ek = "" if j["kaynak"] == "pil" else "\n(Fişteyken bir şey değişmez; pilde geçerli olur.)"
+        et = j["enerji_tasarrufu"]
+        ek = "" if et is None else f"\nWindows enerji tasarrufu {'açık' if et else 'kapalı'}."
         s.kisa_bildirim("Pil modu", f"{adlar[mod]} modu etkin. Panel {j['hz']} Hz.{ek}")
 
 

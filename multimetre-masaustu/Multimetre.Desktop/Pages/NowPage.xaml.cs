@@ -365,7 +365,7 @@ public partial class NowPage : MultimetrePage
             ("Ekran", (s.D("hz") is double hz ? Fmt.F0(hz) + " Hz" : Fmt.Dash) + (s.D("dgpu_display") == 1 ? " · NVIDIA sürüyor" : "")),
             ("Güç planı", s.S("plan") ?? Fmt.Dash),
             ("Windows güç modu", s.S("overlay") is string o ? (ovl.TryGetValue(o, out var on) ? on : o) : Fmt.Dash),
-            ("Kontrol Merkezi modu", s.S("cc_mode") ?? Fmt.Dash),
+            ("Enerji tasarrufu", s.D("energy_saver") switch { 1 => "Açık", 0 => "Kapalı", _ => Fmt.Dash }),
             ("Açık kalma süresi", up is null ? Fmt.Dash : Fmt.Dur(up / 3600)),
         };
         var right = new List<(string, string?)>
@@ -414,6 +414,7 @@ public partial class NowPage : MultimetrePage
         {
             ("Şu anki mod", mod switch { "tasarruf" => "Tasarruf", "guc" => "Güç lazım", "otomatik" => "Otomatik", _ => mod }),
             ("Kaynak", kaynak == "pil" ? "Pil" : kaynak is "fis" or "priz" ? "Prizde" : kaynak),
+            ("Enerji tasarrufu", u.B("enerji_tasarrufu") switch { true => "Açık (işlemci yavaş, serin)", false => "Kapalı (işlemci tam hızda)", _ => null }),
             ("Güç planı", u.S("plan")),
             ("Ekran", u.D("hz") is double hz ? Fmt.F0(hz) + " Hz" : null),
             ("Ekran kartı", dg == true ? "NVIDIA (Optimus kapalı)" : dg == false ? "Hibrit (Optimus açık)" : null),

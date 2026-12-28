@@ -686,23 +686,14 @@ def _file_description(path):
         return None
 
 
-# Kontrol Merkezi (TongFang / Uniwill Control Center) keeps its performance mode in a plain JSON file. The names
-# follow the order of the file's own *ProfileIndex keys (Gaming, Office, Turbo, Custom).
-CC_MODES = {0: "Oyun", 1: "Ofis", 2: "Turbo", 3: "Özel"}
-
-
-def control_center_mode():
-    """{"cc_mode": name, "cc_since": time of the last change}, {} if this laptop has no Control Center."""
-    import glob
-    import json
-    pat = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "OEM", "*", "AiStoneService", "MyControlCenter",
-                       "UserPofiles", "MainOption.json")  # "UserPofiles" is the vendor's spelling
+def energy_saver():
+    """1 Windows Energy saver is on, 0 off, None unknown. It also works on AC and holds this CPU at ~2 GHz.
+    (GetSystemPowerStatus does not report it when plugged in.)"""
     try:
-        p = glob.glob(pat)[0]
-        with open(p, encoding="utf-8-sig") as f:
-            return {"cc_mode": CC_MODES.get(json.load(f).get("OperatingMode")), "cc_since": os.path.getmtime(p)}
-    except (IndexError, OSError, ValueError):
-        return {}
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Power") as k:
+            return {1: 1, 2: 0}.get(winreg.QueryValueEx(k, "EnergySaverState")[0])
+    except OSError:
+        return None
 
 
 def user_is_fullscreen():

@@ -22,7 +22,7 @@ My laptop (Ryzen 9 9955HX3D + RTX 5070 Ti) got hot and loud just playing a video
 - **Battery health:** capacity, daily drain, estimated runtime and the apps that drained the most on battery.
 - **Alerts:** Windows notifications for overheating, thermal throttling, high draw on battery, low battery and unexpected shutdowns. They are rate-limited, so they don't spam.
 - **Forgotten dev servers:** finds Vite / Next.js / `http.server` processes and headless browsers whose terminal or Claude Code session is long gone. If one keeps the CPU busy for 10 minutes, a small window offers *Close* or *Keep*; nothing is closed without your click.
-- **Battery mode (`pil/`):** unplug and it switches on by itself: CPU turbo off, panel at 60 Hz, Windows power mode "best efficiency". Plug in and everything goes back. A one-click *"I need power"* mode is there for heavy work. Every setting is backed up first and can be undone with one command.
+- **Battery mode (`pil/`):** unplug and it switches on by itself: CPU turbo off, panel at 60 Hz, Windows power mode "best efficiency". Plug in and everything goes back. A one-click *"I need power"* mode is there for heavy work; the modes also switch Windows *Energy saver*, on AC too. Every setting is backed up first and can be undone with one command.
 
 ![History with tooltip](docs/gecmis.png)
 
@@ -88,7 +88,7 @@ To remove it: `multimetre\kaldir.ps1` (add `-VeriSil` to delete the data) and `p
 - **Geçmiş:** grafikler; kapanmalar ve sürücü hataları grafiğin üzerinde işaretli.
 - **Kapanmalar:** beklenmeyen her kapanmada, kapanmadan önceki son 5 dakika ve olası neden.
 - **Pil sağlığı** ve **uyarılar:** aşırı ısınma, ısıdan yavaşlama, pilde yüksek çekiş, düşük pil.
-- **Pil modu:** fiş çekilince turbo kapanır, ekran 60 Hz'e iner, güç modu verimliye geçer; fişe takınca hepsi geri döner. Tek tıkla "Güç lazım" modu var. Ayarlar önce yedeklenir, tek komutla geri alınır.
+- **Pil modu:** fiş çekilince turbo kapanır, ekran 60 Hz'e iner, güç modu verimliye geçer; fişe takınca hepsi geri döner. Tek tıkla "Güç lazım" modu var; modlar Windows'un Enerji tasarrufu'nu da açıp kapatır, fişteyken de. Ayarlar önce yedeklenir, tek komutla geri alınır.
 
 **Sonuç (benim dizüstümde, pilde):** 54 W → 39 W, tam şarjla ~1,5 saatten ~2,2-2,5 saate.
 

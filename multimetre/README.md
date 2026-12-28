@@ -5,7 +5,7 @@ Bilgisayarın sıcaklığını, güç çekişini ve kapanmalarını arka planda 
 ## Ne yapar
 
 - Her 5 saniyede (pilde 15 saniyede) sıcaklığı, güç çekişini, işlemci / ekran kartı yükünü ve hangi uygulamanın ne kadar kullandığını kaydeder.
-- **Şimdi**: anlık durum ve "Neden ısınıyor / pil neden gidiyor?" kutusu (suçlu uygulamalar, açık kalan NVIDIA kartı, 240 Hz ekran, "En iyi performans" güç modu gibi nedenler). Yük azken bile işlemciyi ısıtan yüksek hızı (turbo) ve Kontrol Merkezi modunu söyler; Python / Node gibi programların hangi projede ne çalıştırdığını ve açılıp hemen kapanan komutların payını da gösterir.
+- **Şimdi**: anlık durum ve "Neden ısınıyor / pil neden gidiyor?" kutusu (suçlu uygulamalar, açık kalan NVIDIA kartı, 240 Hz ekran, "En iyi performans" güç modu gibi nedenler). Yük azken bile işlemciyi ısıtan yüksek hızı (turbo) ve Windows enerji tasarrufunun durumunu söyler; Python / Node gibi programların hangi projede ne çalıştırdığını ve açılıp hemen kapanan komutların payını da gösterir.
 - **Geçmiş**: 1 saat / 6 saat / 24 saat / 7 günlük grafikler; kapanmalar ve sürücü hataları grafikte işaretli.
 - **Kapanmalar**: bilgisayar kendi kendine kapandığında, kapanmadan önceki son 5 dakikayı ve olası nedeni gösterir.
 - **Pil sağlığı**: kapasite, günlük pil tüketimi, pilde en çok harcayan uygulamalar.
