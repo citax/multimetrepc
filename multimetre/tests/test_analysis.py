@@ -37,6 +37,47 @@ class Culprits(unittest.TestCase):
         self.assertEqual(len(A.rank_culprits(apps, top=3)), 3)
 
 
+    def test_cpu_app_on_turbo_outranks_idle_clock_gpu_percent(self):
+        # 28 Dec 2026: 19 % load at 4.6 GHz took 68 W, while dwm's 27 % of an idling GPU was only a few watts
+        s = {"cpu_pkg_w": 68.0, "cpu_pct": 19.0, "gpu_w": 14.0, "nv_util": 27.0}
+        apps = [{"n": "dwm", "cpu": 1.0, "gpu": 27.0, "ga": "NVIDIA", "ge": "3D"},
+                {"n": "Edge", "cpu": 2.1, "gpu": 7.8, "ga": "AMD", "ge": "3D"},
+                {"n": "Python", "cpu": 3.1, "gpu": 0, "d": "pytest · proje"}]
+        r = A.rank_culprits(apps, w=A.weights(s))
+        self.assertEqual([a["n"] for a in r], ["Python", "dwm", "Edge"])
+        self.assertEqual([a["by"] for a in r], ["cpu", "gpu", "cpu"])
+        self.assertIn("pytest · proje, işlemcinin %3,1'i (≈1,0 çekirdek)", r[0]["text"])
+
+
+class HeatReason(unittest.TestCase):
+    HOT = {"on_ac": 1, "cpu_temp": 98, "cpu_pkg_w": 68, "cpu_mhz": 4630, "cpu_pct": 19, "base_mhz": 2495}
+
+    def recent(self, *mhz):
+        return [{"ts": 1_800_000_000 + 5 * i, "cpu_mhz": m} for i, m in enumerate(mhz)]
+
+    def test_low_load_at_turbo_is_named_before_the_apps(self):
+        c = [{"text": "Edge: ..."}]
+        r = A.explain(dict(self.HOT, cc_mode="Turbo"), c, CFG, self.recent(*[2000] * 10 + [4600] * 10))
+        self.assertIn("yük yalnızca %19", r[0])
+        self.assertIn("4,6 GHz", r[0])
+        self.assertIn("2,0 GHz'ten 4,6 GHz'e", r[1])
+        self.assertIn("Turbo modunda", r[2])
+        self.assertEqual(r[3], "Edge: ...")
+
+    def test_quiet_when_cool_or_at_base_clock(self):
+        self.assertEqual(A.heat_reason(dict(self.HOT, cpu_temp=70), None, CFG), [])
+        self.assertEqual(A.heat_reason(dict(self.HOT, cpu_mhz=2000), None, CFG), [])
+
+    def test_high_load_is_called_load(self):
+        self.assertIn("yoğun", A.heat_reason(dict(self.HOT, cpu_pct=80), None, CFG)[0])
+
+    def test_clock_jump(self):
+        self.assertEqual(A.clock_jump(self.recent(*[2000] * 10 + [4600] * 10))[0], 1_800_000_050)
+        self.assertIsNone(A.clock_jump(self.recent(*[4600] * 20)))
+        self.assertIsNone(A.clock_jump(self.recent(*[2000] * 10 + [4600] * 10 + [2000] * 10)))
+        self.assertIsNone(A.clock_jump(self.recent(*[2000] * 10 + [4600] + [2000] * 10)))
+
+
 class Badges(unittest.TestCase):
     def test_battery_badges(self):
         s = {"on_ac": 0, "nv_dstate": 0, "dgpu_display": 1, "overlay": "performans", "hz": 240, "batt_pct": 50}

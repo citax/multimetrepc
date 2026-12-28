@@ -22,6 +22,7 @@ import events as EV
 import leftovers as LO
 import sources as S
 import storage as ST
+import whatis as W
 
 log = logging.getLogger("multimetre.collector")
 
@@ -66,6 +67,7 @@ class Collector(threading.Thread):
         self.nvml = S.Nvml()
         self.procs = S.ProcessSnapshot()
         self.names = S.NameResolver()
+        self.what = W.Describer()
         self.prev_procs = self.procs.take()  # baseline, so the first heavy sample already has CPU deltas
         self.prev_procs_t = time.time()
         self.prev_io = None
@@ -124,7 +126,7 @@ class Collector(threading.Thread):
                 with self.lock:
                     self.latest = s
                     self.recent.append({k: s.get(k) for k in ("ts", "cpu_temp", "gpu_temp", "draw_w", "cpu_pct", "gpu_w",
-                                                                      "cpu_pkg_w", "mem_pct")})
+                                                                      "cpu_pkg_w", "mem_pct", "cpu_mhz")})
                 if not self._first_done:
                     self._first_done = True
                     if self.store.get_meta("first_sample_ts") is None:
@@ -224,6 +226,8 @@ class Collector(threading.Thread):
             self.slow_t = now
             self.slow.update(S.display_info())
             self.slow.update(S.power_plan())
+            cc = S.control_center_mode()
+            self.slow["cc_mode"], self.slow["cc_since"] = cc.get("cc_mode"), cc.get("cc_since")
             try:
                 du = psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\")
                 self.slow["disk_used_pct"] = du.percent
@@ -236,6 +240,8 @@ class Collector(threading.Thread):
         s["dgpu_display"] = 1 if self.slow.get("dgpu_drives_display") else 0
         s["overlay"] = self.slow.get("overlay_dc") if s["on_ac"] == 0 else self.slow.get("overlay_ac")
         s["plan"] = self.slow.get("plan")
+        s["cc_mode"], s["cc_since"] = self.slow.get("cc_mode"), self.slow.get("cc_since")
+        s["base_mhz"] = self.base_mhz
         try:
             s["voltage_mv"] = self.batt.voltage_mv() if self.batt else None
         except Exception:
@@ -294,9 +300,10 @@ class Collector(threading.Thread):
 
     def _apps(self, s, now, per_pid, gap):
         snap = self.procs.take()
+        snap_t = time.time()  # not `now`: the readers before this one take a varying while, which would distort the shares
         prev, prev_t = self.prev_procs, self.prev_procs_t
-        self.prev_procs, self.prev_procs_t = snap, now
-        el = (now - prev_t) if prev_t else None
+        self.prev_procs, self.prev_procs_t = snap, snap_t
+        el = (snap_t - prev_t) if prev_t else None
         # a long pause (sleep, "Duraklat") makes the deltas meaningless; the first
         # sample after start is fine because init took a baseline snapshot
         heavy_s = self.cfg.get("heavy_every", 2) * max(self.cfg.get("interval_ac_s", 5), self.cfg.get("interval_batt_s", 15))
@@ -306,6 +313,8 @@ class Collector(threading.Thread):
         except Exception as e:
             self._err("leftovers", e)
         groups = {}
+        known = fresh = 0
+        prev_ft = (prev_t + 11644473600) * 1e7 if prev_t else 0
         mypid = self.me.pid
         for pid, (name, ctime, cpu, ws) in snap.items():
             if pid == 0:
@@ -313,12 +322,20 @@ class Collector(threading.Thread):
             key = "multimetre" if pid == mypid else name.lower()
             g = groups.get(key)
             if g is None:
-                g = groups[key] = {"x": name, "pid": pid, "cpu_s": 0.0, "mem": 0.0, "gpu": {}, "ge": {}}
+                g = groups[key] = {"x": name, "pid": pid, "cpu_s": 0.0, "mem": 0.0, "gpu": {}, "ge": {}, "top": (0, pid, ctime)}
             g["mem"] += ws / 2 ** 20
             if prev and not gap and el:
                 p = prev.get(pid)
-                if p and p[1] == ctime and cpu >= p[2]:
-                    g["cpu_s"] += (cpu - p[2]) / 1e7
+                used = 0.0
+                if p and p[1] == ctime:
+                    used = max(0, cpu - p[2]) / 1e7
+                elif ctime >= prev_ft:  # started since the previous snapshot: all its CPU time is new
+                    used = cpu / 1e7
+                    fresh += 1
+                g["cpu_s"] += used
+                known += used
+                if used > g["top"][0]:
+                    g["top"] = (used, pid, ctime)
         for (pid, luid), (util, et) in per_pid.items():
             p = snap.get(pid)
             if not p:
@@ -345,6 +362,8 @@ class Collector(threading.Thread):
                     else (g["x"][:-4] if g["x"].lower().endswith(".exe") else g["x"])
             e = {"n": name, "x": g["x"], "cpu": round(cpu_pct, 2), "mem": round(g["mem"]),
                  "gpu": round(gpu, 1), "ga": gv, "ge": g["ge"].get(gv, ("", 0))[0] if gv else None}
+            if el and g["top"][0] >= 0.3 * el:  # about a third of a core: worth saying what it is doing
+                e["d"] = self.what.get(g["top"][1], g["top"][2], g["x"])
             apps.append(e)
             if el and not gap:
                 nvs = g["gpu"].get("NVIDIA", 0.0) / 100.0 * el
@@ -353,7 +372,17 @@ class Collector(threading.Thread):
                 f[0] += g["cpu_s"]
                 f[1] += nvs
                 f[2] += ams
-        ranked = A.rank_culprits(apps, self.n_threads, top=8, min_score=0.0)
+        # Processes that started and ended between two snapshots appear in no list, only in the total
+        # (measured with a few coding sessions open: up to a third of the load). Say so instead of hiding it.
+        if prev and not gap and el and 0 in snap and 0 in prev:
+            lost_s = el * self.n_threads - (snap[0][2] - prev[0][2]) / 1e7 - known
+            lost = lost_s / (el * self.n_threads) * 100.0
+            if lost >= 1.0:
+                name = "Kısa ömürlü işlemler"
+                apps.append({"n": name, "x": "", "cpu": round(lost, 2), "mem": 0, "gpu": 0.0, "ga": None, "ge": None,
+                             "d": "açılıp hemen kapanan komutlar (%.0f sn'de en az %d yeni işlem)" % (el, fresh)})
+                full[name] = [lost_s, 0.0, 0.0]
+        ranked = A.rank_culprits(apps, self.n_threads, top=8, min_score=0.0, w=A.weights(s, self.n_threads))
         top = [{k: v for k, v in a.items() if k not in ("text",)} for a in ranked]
         names = {a["n"] for a in top}
         for a in sorted(apps, key=lambda a: -a["mem"])[:4]:
@@ -419,7 +448,7 @@ class Collector(threading.Thread):
 
     # ------------------------------------------------------------------ alerts
     def _alerts(self, s, now):
-        ranked = A.rank_culprits(self.latest_full_apps, self.n_threads, 1)
+        ranked = A.rank_culprits(self.latest_full_apps, self.n_threads, 1, w=A.weights(s, self.n_threads))
         top = ranked[0]["n"] if ranked else None
         for key, title, msg in self.alerts.evaluate(s, now, top_app=top):
             self.recent_alerts.append({"ts": now, "key": key, "title": title, "msg": msg})

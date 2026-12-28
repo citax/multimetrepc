@@ -272,7 +272,7 @@ public partial class NowPage : MultimetrePage
             var name = c.S("n") ?? "?";
             var text = c.S("text") ?? "";
             var detail = text.StartsWith(name + ": ", StringComparison.Ordinal) ? text[(name.Length + 2)..] : text;
-            bool gpu = (c.D("gpu") ?? 0) > (c.D("cpu") ?? 0);
+            bool gpu = c.S("by") is string by ? by == "gpu" : (c.D("gpu") ?? 0) > (c.D("cpu") ?? 0);
             var row = new Grid { Margin = new Thickness(0, 6, 0, 6) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -365,6 +365,7 @@ public partial class NowPage : MultimetrePage
             ("Ekran", (s.D("hz") is double hz ? Fmt.F0(hz) + " Hz" : Fmt.Dash) + (s.D("dgpu_display") == 1 ? " · NVIDIA sürüyor" : "")),
             ("Güç planı", s.S("plan") ?? Fmt.Dash),
             ("Windows güç modu", s.S("overlay") is string o ? (ovl.TryGetValue(o, out var on) ? on : o) : Fmt.Dash),
+            ("Kontrol Merkezi modu", s.S("cc_mode") ?? Fmt.Dash),
             ("Açık kalma süresi", up is null ? Fmt.Dash : Fmt.Dur(up / 3600)),
         };
         var right = new List<(string, string?)>

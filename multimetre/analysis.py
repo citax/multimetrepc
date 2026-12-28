@@ -22,26 +22,48 @@ def gpu_label(vendor):
     return {"NVIDIA": "NVIDIA ekran kartı", "AMD": "AMD dahili ekran kartı"}.get(vendor, "ekran kartı")
 
 
-def rank_culprits(apps, n_threads=32, top=5, min_score=0.3):
-    """apps: list of dicts {n, cpu (% of whole CPU), gpu (%), ga (vendor), ge (engine), mem}.
-    Score = estimated watts (rough). Returns the top entries with a Turkish line."""
+CPU_IDLE_W = 16.0  # package power with no load at all (measured on the 9955HX3D)
+GPU_IDLE_W = 10.0
+
+
+def weights(s, n_threads=32):
+    """Watts per 1 % of CPU and per 1 % of NVIDIA load, taken from the measured power: at turbo clocks
+    a busy core costs several times more than at base clock, and an idling GPU shows a high % for few watts."""
+    s = s or {}
+    cpu = W_CPU_THREAD * n_threads / 100.0
+    if s.get("cpu_pkg_w") and s.get("cpu_pct"):
+        cpu = max(cpu, min(12.0 * n_threads / 100.0, (s["cpu_pkg_w"] - CPU_IDLE_W) / max(1.0, s["cpu_pct"])))
+    nv = W_GPU["NVIDIA"] / 100.0
+    if s.get("gpu_w") is not None and s.get("nv_util"):
+        nv = min(nv, max(0.05, (s["gpu_w"] - GPU_IDLE_W) / max(1.0, s["nv_util"])))
+    return {"cpu": cpu, "NVIDIA": nv}
+
+
+def rank_culprits(apps, n_threads=32, top=5, min_score=0.3, w=None):
+    """apps: list of dicts {n, cpu (% of whole CPU), gpu (%), ga (vendor), ge (engine), mem, d (what it does)}.
+    Score = estimated watts (rough), w = weights(sample). Returns the top entries with a Turkish line;
+    "by" tells whether the processor or the graphics card makes up most of the score."""
     out = []
+    w = w or weights(None, n_threads)
     for a in apps or []:
         cpu = a.get("cpu") or 0.0
         gpu = a.get("gpu") or 0.0
         ga = a.get("ga")
-        score = cpu / 100.0 * n_threads * W_CPU_THREAD + gpu / 100.0 * W_GPU.get(ga, 20.0)
+        cpu_w = cpu * w["cpu"]
+        gpu_w = gpu * (w["NVIDIA"] if ga == "NVIDIA" else W_GPU.get(ga, 20.0) / 100.0)
+        score = cpu_w + gpu_w
         if score < min_score:
             continue
-        parts = []
+        parts = [a["d"]] if a.get("d") else []
         if cpu >= 0.5:
-            parts.append("işlemcinin %%%s'i" % _fmt_pct(cpu))
+            cores = cpu / 100.0 * n_threads
+            parts.append("işlemcinin %%%s'i%s" % (_fmt_pct(cpu), " (≈%s çekirdek)" % _fmt_pct(cores) if cores >= 0.75 else ""))
         if gpu >= 0.5:
             eng = ENGINE_TR.get(a.get("ge") or "", None)
             parts.append("%s %%%s%s" % (gpu_label(ga), _fmt_pct(gpu), " (%s)" % eng if eng else ""))
         if not parts:
             continue
-        out.append(dict(a, score=round(score, 2), text="%s: %s" % (a.get("n"), ", ".join(parts))))
+        out.append(dict(a, score=round(score, 2), by="gpu" if gpu_w > cpu_w else "cpu", text="%s: %s" % (a.get("n"), ", ".join(parts))))
     out.sort(key=lambda x: -x["score"])
     return out[:top]
 
@@ -81,12 +103,56 @@ def badges(s, cfg=None):
     return b
 
 
-def explain(s, culprits, cfg=None):
-    """Plain-Turkish lines for "Neden ısınıyor / pil neden gidiyor?"."""
+def clock_jump(recent, n=6, ratio=1.4):
+    """The moment the processor's clock went up for good: (ts, GHz before, GHz after), None if it did not.
+    recent = samples in time order. n samples on each side are averaged, so a short spike does not count."""
+    r = [x for x in recent or [] if x.get("cpu_mhz")]
+    best = None
+    for i in range(n, len(r) - n + 1):
+        a = sum(x["cpu_mhz"] for x in r[i - n:i]) / n
+        b = sum(x["cpu_mhz"] for x in r[i:i + n]) / n
+        if b >= a * ratio and (best is None or b / a > best[3]):
+            best = (r[i]["ts"], a / 1000.0, b / 1000.0, b / a)
+    if not best or r[-1]["cpu_mhz"] / 1000.0 < best[1] * ratio:  # it came down again
+        return None
+    return best[:3]
+
+
+def _ghz(v):
+    return ("%.1f" % v).replace(".", ",")
+
+
+def heat_reason(s, recent=None, cfg=None):
+    """Why the processor is hot although no single app stands out: clock speed and power, not only load."""
+    cfg = cfg or {}
+    t, w, mhz, load, base = (s.get(k) for k in ("cpu_temp", "cpu_pkg_w", "cpu_mhz", "cpu_pct", "base_mhz"))
+    if (t or 0) < cfg.get("cpu_temp_c", 90) - 5 or not mhz or load is None:
+        return []
+    watts = " ve %.0f W harcıyor" % w if w else ""
+    if load >= 50:
+        return ["İşlemci yoğun çalışıyor: yük %%%.0f, hız %s GHz%s." % (load, _ghz(mhz / 1000.0), watts)]
+    if not base or mhz < base * 1.2:
+        return []
+    lines = ["Isının asıl nedeni işlemcinin hızı: yük yalnızca %%%.0f ama turbo açık, işlemci %s GHz'te çalışıyor%s."
+             % (load, _ghz(mhz / 1000.0), watts)]
+    j = clock_jump(recent)
+    if j:
+        lines.append("Hız %s'de %s GHz'ten %s GHz'e çıktı." % (time.strftime("%H:%M", time.localtime(j[0])), _ghz(j[1]), _ghz(j[2])))
+    if s.get("cc_mode") == "Turbo":
+        since = s.get("cc_since")
+        lines.append("Kontrol Merkezi Turbo modunda%s: daha sessiz bir moda geçmek serinletir." % (
+            " (son değişiklik %s)" % time.strftime("%d.%m %H:%M", time.localtime(since)) if since else ""))
+    return lines
+
+
+def explain(s, culprits, cfg=None, recent=None):
+    """Plain-Turkish lines for "Neden ısınıyor / pil neden gidiyor?". The panel shows the lines
+    before the first app as the headline."""
     lines = []
     on_batt = s.get("on_ac") == 0
     if on_batt and s.get("draw_w") is not None:
         lines.append("Bilgisayar şu an pilden %.0f W çekiyor." % s["draw_w"])
+    lines += heat_reason(s, recent, cfg)
     for c in culprits[:4]:
         lines.append(c["text"])
     if not culprits:

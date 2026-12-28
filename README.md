@@ -15,7 +15,7 @@ My laptop (Ryzen 9 9955HX3D + RTX 5070 Ti) got hot and loud just playing a video
 
 ## What it does
 
-- **Now:** power draw, CPU / GPU temperature, load, RAM, each with a 10-minute sparkline. A plain-language *"why is it hot / where is the battery going?"* list ranks the apps using CPU and GPU right now.
+- **Now:** power draw, CPU / GPU temperature, load, RAM, each with a 10-minute sparkline. A plain-language *"why is it hot / where is the battery going?"* list ranks the apps using CPU and GPU right now. It also names a high turbo clock at low load, says which script and project a busy Python / Node process belongs to, and shows the share of short-lived commands.
 - **Where the watts go:** total battery draw split into CPU package, NVIDIA GPU and "the rest" (screen, RAM, SSD, Wi-Fi, lights, fans, conversion loss).
 - **History:** 1 h / 6 h / 24 h / 7 day charts with a shared time axis. Crashes and driver errors are marked on the timeline.
 - **Shutdown forensics:** when Windows reports an unexpected shutdown (Kernel-Power 41), it shows the last 5 minutes recorded before it (temperatures, watts, top apps, GPU state) and a likely cause. Samples are committed to disk at least every 15 s, so a hard power cut loses at most ~15 s.

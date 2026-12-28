@@ -40,10 +40,10 @@ class App:
         if not s:
             out["sample"] = None
             return out
-        culprits = A.rank_culprits(full, c.n_threads, top=6)
+        culprits = A.rank_culprits(full, c.n_threads, top=6, w=A.weights(s, c.n_threads))
         out["sample"] = {k: v for k, v in s.items() if k != "apps"}
         out["culprits"] = culprits
-        out["explain"] = A.explain(s, culprits, self.cfg)
+        out["explain"] = A.explain(s, culprits, self.cfg, recent)
         out["badges"] = A.badges(s, self.cfg)
         out["top_cpu"] = sorted(full, key=lambda a: -a["cpu"])[:8]
         out["top_mem"] = sorted(full, key=lambda a: -a["mem"])[:8]
