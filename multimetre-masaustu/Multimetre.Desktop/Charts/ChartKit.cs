@@ -163,6 +163,14 @@ public static class ChartKit
         return vl;
     }
 
+    /// <summary>Width of the widest text, in the same units as the control's ActualWidth.</summary>
+    public static double TextWidth(IEnumerable<string> texts, float fontSize)
+    {
+        var style = new LabelStyle { FontName = "Segoe UI", FontSize = fontSize };
+        using var paint = Paint.NewDisposablePaint();
+        return texts.Select(t => (double)style.Measure(t, paint).Width).DefaultIfEmpty(0).Max();
+    }
+
     public static double NiceMax(double v)
     {
         if (v <= 0) return 1;

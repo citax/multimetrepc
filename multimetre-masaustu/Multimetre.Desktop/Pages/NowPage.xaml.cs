@@ -11,8 +11,6 @@ namespace Multimetre.Desktop.Pages;
 public partial class NowPage : MultimetrePage
 {
     private string _badgeKey = "?", _culpritKey = "?", _topKey = "?", _sysKey = "?";
-    private DateTime _pilAt = DateTime.MinValue;
-    private bool _pilBusy;
 
     public NowPage()
     {
@@ -37,7 +35,6 @@ public partial class NowPage : MultimetrePage
     {
         var d = LiveState.I.Now;
         var s = d?["sample"];
-        if (DateTime.Now - _pilAt > TimeSpan.FromSeconds(30)) _ = LoadPilAsync();
         if (d is null) return;
         Footer.Text = OverheadText(d["overhead"]);
         if (s is null)
@@ -383,92 +380,4 @@ public partial class NowPage : MultimetrePage
         SysLeft.Content = Ui.KeyValues(left, 140);
         SysRight.Content = Ui.KeyValues(right, 120);
     }
-
-    // ------------------------------------------------------------------ pil modu
-    private async Task LoadPilAsync()
-    {
-        if (_pilBusy) return;
-        _pilAt = DateTime.Now;
-        JsonNode? p;
-        try { p = await Api.GetAsync("api/pil"); }
-        catch { return; }
-        if (p.B("var") != true)
-        {
-            PilCard.Visibility = Visibility.Collapsed;
-            return;
-        }
-        PilCard.Visibility = Visibility.Visible;
-        if (p.B("ok") != true)
-        {
-            PilState.Content = Ui.KeyValues(new (string, string?)[] { ("Durum", "okunamadı: " + p.S("hata")) }, 100);
-            return;
-        }
-        var u = p["durum"];
-        var mod = u?.S("mod");
-        ModTasarruf.IsChecked = mod == "tasarruf";
-        ModGuc.IsChecked = mod == "guc";
-        ModOto.IsChecked = mod == "otomatik";
-        var kaynak = u.S("kaynak");
-        var dg = u.B("dgpu_direkt");
-        PilState.Content = Ui.KeyValues(new (string, string?)[]
-        {
-            ("Şu anki mod", mod switch { "tasarruf" => "Tasarruf", "guc" => "Güç lazım", "otomatik" => "Otomatik", _ => mod }),
-            ("Kaynak", kaynak == "pil" ? "Pil" : kaynak is "fis" or "priz" ? "Prizde" : kaynak),
-            ("Enerji tasarrufu", u.B("enerji_tasarrufu") switch { true => "Açık (işlemci yavaş, serin)", false => "Kapalı (işlemci tam hızda)", _ => null }),
-            ("Güç planı", u.S("plan")),
-            ("Ekran", u.D("hz") is double hz ? Fmt.F0(hz) + " Hz" : null),
-            ("Ekran kartı", dg == true ? "NVIDIA (Optimus kapalı)" : dg == false ? "Hibrit (Optimus açık)" : null),
-        }, 110, 6);
-        PilNotes.Children.Clear();
-        foreach (var n in u.A("uyarilar"))
-        {
-            var g = new Grid { Margin = new Thickness(0, 6, 0, 0) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var ic = Ui.Icon(SymbolRegular.Info16, 14);
-            ic.VerticalAlignment = VerticalAlignment.Top;
-            ic.Margin = new Thickness(0, 1, 8, 0);
-            g.Children.Add(ic);
-            var t = Ui.Caption(n.GetValue<string>());
-            Grid.SetColumn(t, 1);
-            g.Children.Add(t);
-            PilNotes.Children.Add(g);
-        }
-    }
-
-    private async void Mod_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not RadioButton rb || rb.Tag is not string mod || _pilBusy) return;
-        _pilBusy = true;
-        foreach (var b in new[] { ModTasarruf, ModGuc, ModOto }) b.IsEnabled = false;
-        PilBusy.Visibility = Visibility.Visible;
-        // created only while busy: an indeterminate ring animates even when collapsed
-        BusyRingHost.Content = new ProgressRing { IsIndeterminate = true, Width = 16, Height = 16 };
-        PilResult.IsOpen = false;
-        try
-        {
-            var r = await Api.PostAsync("api/pil/mod", new { mod }, TimeSpan.FromSeconds(75));
-            bool ok = r.B("ok") == true;
-            var outText = (r.S("cikti") ?? r.S("hata") ?? "").Trim();
-            if (outText.Length > 220) outText = outText[..220] + "…";
-            PilResult.Severity = ok ? InfoBarSeverity.Success : InfoBarSeverity.Error;
-            PilResult.Title = ok ? "Uygulandı" : "Olmadı";
-            PilResult.Message = outText;
-        }
-        catch (Exception ex)
-        {
-            PilResult.Severity = InfoBarSeverity.Error;
-            PilResult.Title = "Olmadı";
-            PilResult.Message = ex is TaskCanceledException ? "Yanıt gelmedi (zaman aşımı)." : ex.Message;
-        }
-        PilResult.IsOpen = true;
-        PilBusy.Visibility = Visibility.Collapsed;
-        BusyRingHost.Content = null;
-        foreach (var b in new[] { ModTasarruf, ModGuc, ModOto }) b.IsEnabled = true;
-        _pilBusy = false;
-        await LoadPilAsync();
-    }
-
-    /// <summary>For screenshots: make sure the pil card is loaded.</summary>
-    protected override Task LoadAsync() => LoadPilAsync();
 }

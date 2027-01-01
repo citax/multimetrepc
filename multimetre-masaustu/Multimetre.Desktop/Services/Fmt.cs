@@ -45,6 +45,13 @@ public static class Fmt
         return m >= 60 ? $"{m / 60} sa {m % 60} dk" : $"{m} dk";
     }
 
+    /// <summary>Hours to "1:25", for places too narrow for <see cref="Dur"/>.</summary>
+    public static string DurShort(double hours)
+    {
+        var m = (int)Math.Round(hours * 60);
+        return $"{m / 60}:{m % 60:00}";
+    }
+
     public static string Rate(double? b)
     {
         if (b is null) return Dash;

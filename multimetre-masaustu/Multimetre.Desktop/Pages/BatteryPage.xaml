@@ -29,7 +29,7 @@
                 <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="12,0,0,0">
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="Tam pille tahmini süre (günlük)" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,8" Text="O günkü ortalama çekişle, dolu bir pilin kaç saat yeteceği." />
+                        <TextBlock x:Name="RuntimeCaption" Style="{StaticResource Caption}" Margin="0,4,0,8" Text="O günkü ortalama çekişle, dolu bir pilin kaç saat yeteceği." />
                         <ContentControl x:Name="RuntimeHost" Focusable="False" />
                     </StackPanel>
                 </Border>

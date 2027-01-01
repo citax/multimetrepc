@@ -77,6 +77,7 @@
     </Style>
 
     <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="Padding" Value="14,5,14,7" />
         <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -86,7 +87,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border x:Name="Bg" CornerRadius="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="14,5,14,7">
+                        <Border x:Name="Bg" CornerRadius="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <Border x:Name="Pill" Height="3" Width="16" CornerRadius="1.5" VerticalAlignment="Bottom" Margin="0,0,0,2"

@@ -319,7 +319,7 @@ $$("#pilmodu button").forEach((b) => b.addEventListener("click", async () => {
   $$("#pilmodu button").forEach((x) => (x.disabled = true));
   try {
     const r = await api("/api/pil/mod", { method: "POST", headers: { "X-Multimetre": "1", "Content-Type": "application/json" }, body: JSON.stringify({ mod: b.dataset.mod }) });
-    $("#pilmodu-sonuc").textContent = r.ok ? "Uygulandı." + (r.cikti ? " " + r.cikti.slice(0, 200) : "") : "Olmadı: " + (r.hata || r.cikti || "");
+    $("#pilmodu-sonuc").textContent = r.ok ? "Uygulandı." : "Olmadı: " + (r.hata || r.cikti || "");
   } catch (e) { $("#pilmodu-sonuc").textContent = "Olmadı: " + e.message; }
   $$("#pilmodu button").forEach((x) => (x.disabled = false));
   loadPil(true);

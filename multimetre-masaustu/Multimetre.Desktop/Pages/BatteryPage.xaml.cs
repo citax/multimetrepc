@@ -18,6 +18,8 @@ public partial class BatteryPage : MultimetrePage
     {
         InitializeComponent();
         RuntimeHost.Content = _plot;
+        // the labels are chosen to fit the width, so a new width needs a new drawing
+        _plot.SizeChanged += (_, e) => { if (e.WidthChanged && _data is not null) DrawRuntime(_data.A("daily").ToList()); };
         SizeChanged += (_, _) => { bool n = ActualWidth < 960; Tiles.Rows = n ? 0 : 1; Tiles.Columns = n ? 3 : 5; };
     }
 
@@ -90,6 +92,7 @@ public partial class BatteryPage : MultimetrePage
 
     private void DrawRuntime(List<JsonNode> daily)
     {
+        if (_plot.ActualWidth <= 0) return; // not laid out yet: SizeChanged draws it
         var p = _plot.Plot;
         var nowT = DateTimeOffset.Now.ToUnixTimeSeconds();
         var endOfToday = new DateTimeOffset(DateTime.Today.AddDays(1)).ToUnixTimeSeconds();
@@ -98,10 +101,22 @@ public partial class BatteryPage : MultimetrePage
                        .Where(x => x.day is not null && x.v is not null).ToList();
         if (pts.Count > 0) t0 = Math.Min(t0, new DateTimeOffset(pts.Min(x => x.day!.Value)).ToUnixTimeSeconds() - 18 * 3600);
         ChartKit.Reset(p, t0, t1, showX: true);
-        p.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.DateTimeFixedInterval(new ScottPlot.TickGenerators.TimeUnits.Day(), 1)
-        {
-            LabelFormatter = dt => dt.ToString("d MMM", Fmt.Tr),
-        };
+        double dayPx = (_plot.ActualWidth - ChartKit.PadLeft - ChartKit.PadRight) / ((t1 - t0) / 86400);
+
+        // dates sit under the middle of their bar; counted back from today, skipping days when they would touch
+        static string DateText(DateTime dt) => dt.ToString("d MMM", Fmt.Tr);
+        var noons = new List<DateTime>();
+        for (var dt = DateTime.Today.AddHours(12); ChartKit.OA(t0) <= dt.ToOADate(); dt = dt.AddDays(-1)) noons.Add(dt);
+        int step = Math.Max(1, (int)Math.Ceiling((ChartKit.TextWidth(noons.Select(DateText), 12f) + 10) / dayPx));
+        var firstTick = noons[(noons.Count - 1) / step * step];
+        p.Axes.Bottom.TickGenerator = new ScottPlot.TickGenerators.DateTimeFixedInterval(
+            new ScottPlot.TickGenerators.TimeUnits.Day(), step, getIntervalStartFunc: _ => firstTick) { LabelFormatter = DateText };
+
+        // value labels: "2 sa 8 dk" if it fits in a day's width, else "2:08", else "2:08" turned upright
+        bool Fits(Func<double, string> f, float size) => ChartKit.TextWidth(pts.Select(x => f(x.v!.Value)), size) + 3 <= dayPx;
+        bool full = Fits(v => Fmt.Dur(v), 12f), upright = !full && !Fits(Fmt.DurShort, 11f);
+        p.HideGrid(); // every bar carries its value; the lines would run through the numbers
+        RuntimeCaption.Text = "O günkü ortalama çekişle, dolu bir pilin kaç saat yeteceği" + (full ? "." : " (saat:dakika).");
         double ymax = Math.Max(3, ChartKit.NiceMax((pts.Count > 0 ? pts.Max(x => x.v!.Value) : 0) * 1.2));
         var bars = pts.Select(x => new ScottPlot.Bar
         {
@@ -110,16 +125,17 @@ public partial class BatteryPage : MultimetrePage
             Size = 0.55,
             FillColor = Theme.SP(Theme.Sys),
             LineWidth = 0,
-            Label = Fmt.Dur(x.v),
-            CenterLabel = false,
-            LabelOffset = 4,
         }).ToArray();
-        if (bars.Length > 0)
+        if (bars.Length > 0) p.Add.Bars(bars);
+        foreach (var (day, v) in pts)
         {
-            var bp = p.Add.Bars(bars);
-            bp.ValueLabelStyle.ForeColor = Theme.SP(Theme.TextPrimary);
-            bp.ValueLabelStyle.FontSize = 12.5f;
-            bp.ValueLabelStyle.FontName = "Segoe UI";
+            var tx = p.Add.Text(full ? Fmt.Dur(v) : Fmt.DurShort(v!.Value), day!.Value.ToOADate(), v!.Value);
+            tx.LabelFontColor = Theme.SP(Theme.TextPrimary);
+            tx.LabelFontSize = full ? 12f : 11f;
+            tx.LabelFontName = "Segoe UI";
+            tx.LabelAlignment = upright ? Alignment.MiddleLeft : Alignment.LowerCenter;
+            tx.LabelRotation = upright ? -90 : 0;
+            tx.OffsetY = -4;
         }
         if (pts.Count == 0) ChartKit.EmptyText(p, "Henüz pil verisi yok", t0, t1, ymax / 2);
         p.Axes.SetLimitsY(0, ymax);

@@ -39,8 +39,7 @@
                     </StackPanel>
                 </Border>
 
-                <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                <Border x:Name="PowerCard" Style="{StaticResource CardBorder}">
+                <Border x:Name="PowerCard" Grid.Column="1" Style="{StaticResource CardBorder}" Margin="12,0,0,0">
                     <StackPanel>
                         <Grid>
                             <StackPanel Orientation="Horizontal">
@@ -54,30 +53,6 @@
                         <TextBlock x:Name="PowerNote" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
-                <Border x:Name="PilCard" Style="{StaticResource CardBorder}" Margin="0,12,0,0" Visibility="Collapsed">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="BatterySaver24" FontSize="18" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Style="{StaticResource CardTitle}" Margin="8,0,0,0" Text="Pil modu" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" Text="Windows enerji tasarrufunu açar ya da kapatır (fişte de). Pildeyken güç planını, ekran yenileme hızını ve ekran kartını da ayarlar." />
-                        <Border Style="{StaticResource SegmentTrack}">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton x:Name="ModTasarruf" Style="{StaticResource Segment}" GroupName="pilmod" Tag="tasarruf" Content="Tasarruf" Click="Mod_Click" />
-                                <RadioButton x:Name="ModGuc" Style="{StaticResource Segment}" GroupName="pilmod" Tag="guc" Content="Güç lazım" Click="Mod_Click" />
-                                <RadioButton x:Name="ModOto" Style="{StaticResource Segment}" GroupName="pilmod" Tag="otomatik" Content="Otomatik" Click="Mod_Click" />
-                            </StackPanel>
-                        </Border>
-                        <StackPanel x:Name="PilBusy" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
-                            <ContentControl x:Name="BusyRingHost" Width="16" Height="16" Focusable="False" />
-                            <TextBlock Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" Text="Uygulanıyor…" />
-                        </StackPanel>
-                        <ui:InfoBar x:Name="PilResult" Margin="0,10,0,0" IsClosable="True" IsOpen="False" />
-                        <ContentControl x:Name="PilState" Margin="0,14,0,0" Focusable="False" />
-                        <StackPanel x:Name="PilNotes" Margin="0,2,0,0" />
-                    </StackPanel>
-                </Border>
-                </StackPanel>
             </Grid>
 
             <Grid x:Name="TopGrid" Margin="0,12,0,0">
